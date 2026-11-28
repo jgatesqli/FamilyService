@@ -47,6 +47,7 @@ details, including trusting the HTTPS certificate on phones.
 | [Installation](docs/installation.md) | Requirements, first start, HTTPS certificate, setup wizard, upgrading |
 | [Configuration](docs/configuration.md) | Every `.env` setting, household settings, calendar sync, weather, where data lives |
 | [Backup & restore](docs/backup-restore.md) | Automatic backups, restoring, moving to a new server |
+| [Remote access](docs/remote-access.md) | Private access from phones when away from home with Tailscale (or Headscale) |
 | [Kiosk setup](docs/kiosk-setup.md) | Turning a touchscreen + Raspberry Pi / mini PC into the kitchen display |
 | [Development](docs/development.md) | Running from source, project structure, conventions |
 | [Product requirements](docs/PRD.md) | What the app does and why |
