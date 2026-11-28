@@ -1,0 +1,106 @@
+<script setup>
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useSession } from '@/stores/session'
+import { useUi } from '@/stores/ui'
+import { useModalGuard } from '@/composables/useUiGuards'
+
+// Slide-out navigation menu.
+const session = useSession()
+const ui = useUi()
+const route = useRoute()
+
+useModalGuard(computed(() => ui.navOpen))
+
+const items = computed(() => {
+  const list = [
+    { to: 'home', icon: 'fa-house', label: 'Home' },
+    { to: 'calendar', icon: 'fa-calendar-days', label: 'Calendar' },
+    { to: 'chores', icon: 'fa-broom', label: 'Chores' },
+    { to: 'meals', icon: 'fa-utensils', label: 'Meals' },
+    { to: 'recipes', icon: 'fa-book-open', label: 'Recipes' },
+    { to: 'shopping', icon: 'fa-cart-shopping', label: 'Shopping' },
+    { to: 'photos', icon: 'fa-images', label: 'Photos' },
+    { divider: true },
+    { to: 'getting-started', icon: 'fa-circle-question', label: 'Getting Started' },
+    { to: 'settings', icon: 'fa-gear', label: 'Settings' },
+  ]
+  if (session.isAdmin) {
+    list.push({ to: 'users', icon: 'fa-users', label: 'Users' })
+    list.push({ to: 'audit', icon: 'fa-clock-rotate-left', label: 'Audit Log' })
+  }
+  return list
+})
+
+watch(
+  () => route.fullPath,
+  () => (ui.navOpen = false),
+)
+</script>
+
+<template>
+  <Teleport to="body">
+    <Transition name="fade">
+      <div v-if="ui.navOpen" class="nav-backdrop" @click="ui.navOpen = false" />
+    </Transition>
+    <aside class="app-nav" :class="{ open: ui.navOpen }" aria-label="Main menu">
+      <div class="d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
+        <span class="fs-5 fw-semibold text-truncate">{{ session.householdName || 'Family Organizer' }}</span>
+        <button type="button" class="btn btn-lg btn-link text-body p-1" aria-label="Close menu" @click="ui.navOpen = false">
+          <i class="fa-solid fa-xmark" />
+        </button>
+      </div>
+      <nav class="nav flex-column py-2">
+        <template v-for="(item, i) in items" :key="i">
+          <hr v-if="item.divider" class="my-2 mx-3" />
+          <RouterLink v-else :to="{ name: item.to }" class="nav-link app-nav-link" active-class="active">
+            <i class="fa-solid fa-fw me-3" :class="item.icon" />{{ item.label }}
+          </RouterLink>
+        </template>
+      </nav>
+    </aside>
+  </Teleport>
+</template>
+
+<style scoped>
+.app-nav {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 290px;
+  max-width: 85vw;
+  background: var(--bs-body-bg);
+  border-right: 1px solid var(--bs-border-color);
+  z-index: 1045;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.app-nav.open {
+  transform: translateX(0);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+}
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1040;
+}
+.app-nav-link {
+  font-size: 1.15rem;
+  padding: 0.85rem 1.25rem;
+  color: var(--bs-body-color);
+  border-left: 4px solid transparent;
+}
+.app-nav-link:hover {
+  background: var(--bs-tertiary-bg);
+}
+.app-nav-link.active {
+  border-left-color: var(--bs-primary);
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-weight: 600;
+}
+</style>

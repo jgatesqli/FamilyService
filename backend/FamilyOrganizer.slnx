@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FamilyOrganizer.Api/FamilyOrganizer.Api.csproj" />
+    <Project Path="src/FamilyOrganizer.Application/FamilyOrganizer.Application.csproj" />
+    <Project Path="src/FamilyOrganizer.Domain/FamilyOrganizer.Domain.csproj" />
+    <Project Path="src/FamilyOrganizer.Infrastructure/FamilyOrganizer.Infrastructure.csproj" />
+  </Folder>
+</Solution>

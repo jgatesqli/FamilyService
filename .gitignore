@@ -55,3 +55,17 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Node / Vite
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+
+# Local app data and backups
+backend/src/FamilyOrganizer.Api/data/
+backups/
+
+# Editors
+.vs/
+.vscode/
+.idea/

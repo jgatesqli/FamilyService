@@ -1,0 +1,136 @@
+using FamilyOrganizer.Domain.Audit;
+using FamilyOrganizer.Domain.Calendar;
+using FamilyOrganizer.Domain.Chores;
+using FamilyOrganizer.Domain.Meals;
+using FamilyOrganizer.Domain.Photos;
+using FamilyOrganizer.Domain.Recipes;
+using FamilyOrganizer.Domain.Shopping;
+using FamilyOrganizer.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FamilyOrganizer.Infrastructure.Persistence;
+
+internal class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> b)
+    {
+        b.Property(u => u.Name).HasMaxLength(50);
+        b.Property(u => u.Color).HasMaxLength(7);
+        b.Property(u => u.Username).HasMaxLength(50);
+        b.HasIndex(u => u.Username).IsUnique().HasFilter("\"Username\" IS NOT NULL");
+    }
+}
+
+internal class DisplayDeviceConfiguration : IEntityTypeConfiguration<DisplayDevice>
+{
+    public void Configure(EntityTypeBuilder<DisplayDevice> b) => b.HasIndex(d => d.TokenHash).IsUnique();
+}
+
+internal class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>
+{
+    public void Configure(EntityTypeBuilder<AuditEntry> b)
+    {
+        b.HasIndex(a => a.TimestampUtc);
+        b.HasIndex(a => new { a.EntityType, a.EntityId });
+    }
+}
+
+internal class CalendarEventConfiguration : IEntityTypeConfiguration<CalendarEvent>
+{
+    public void Configure(EntityTypeBuilder<CalendarEvent> b)
+    {
+        b.Property(e => e.Title).HasMaxLength(200);
+        b.HasMany(e => e.Members).WithOne().HasForeignKey(m => m.EventId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(e => e.ExternalCalendar).WithMany().HasForeignKey(e => e.ExternalCalendarId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<CalendarEvent>().WithMany().HasForeignKey(e => e.RecurrenceParentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(e => new { e.Start, e.End });
+        b.HasIndex(e => new { e.ExternalCalendarId, e.ExternalUid, e.ExternalRecurrenceId });
+    }
+}
+
+internal class CalendarEventMemberConfiguration : IEntityTypeConfiguration<CalendarEventMember>
+{
+    public void Configure(EntityTypeBuilder<CalendarEventMember> b) =>
+        b.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+}
+
+internal class ExternalCalendarAccountConfiguration : IEntityTypeConfiguration<ExternalCalendarAccount>
+{
+    public void Configure(EntityTypeBuilder<ExternalCalendarAccount> b) =>
+        b.HasMany(a => a.Calendars).WithOne(c => c.Account).HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+}
+
+internal class ExternalCalendarConfiguration : IEntityTypeConfiguration<ExternalCalendar>
+{
+    public void Configure(EntityTypeBuilder<ExternalCalendar> b) =>
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.OwnerUserId).OnDelete(DeleteBehavior.SetNull);
+}
+
+internal class ChoreConfiguration : IEntityTypeConfiguration<Chore>
+{
+    public void Configure(EntityTypeBuilder<Chore> b)
+    {
+        b.Property(c => c.Title).HasMaxLength(200);
+        b.HasOne(c => c.Series).WithMany().HasForeignKey(c => c.SeriesId).OnDelete(DeleteBehavior.SetNull);
+        b.HasMany(c => c.Activity).WithOne().HasForeignKey(a => a.ChoreId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.AssigneeUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(c => new { c.AssigneeUserId, c.DueDate });
+        b.HasIndex(c => new { c.Status, c.DueDate });
+        b.HasIndex(c => new { c.SeriesId, c.DueDate }).IsUnique().HasFilter("\"SeriesId\" IS NOT NULL");
+    }
+}
+
+internal class ChoreSeriesConfiguration : IEntityTypeConfiguration<ChoreSeries>
+{
+    public void Configure(EntityTypeBuilder<ChoreSeries> b) =>
+        b.HasOne<User>().WithMany().HasForeignKey(s => s.AssigneeUserId).OnDelete(DeleteBehavior.Restrict);
+}
+
+internal class MealConfiguration : IEntityTypeConfiguration<Meal>
+{
+    public void Configure(EntityTypeBuilder<Meal> b)
+    {
+        b.HasMany(m => m.Components).WithOne().HasForeignKey(c => c.MealId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(m => m.Date);
+    }
+}
+
+internal class MealComponentConfiguration : IEntityTypeConfiguration<MealComponent>
+{
+    public void Configure(EntityTypeBuilder<MealComponent> b) =>
+        b.HasOne(c => c.Recipe).WithMany().HasForeignKey(c => c.RecipeId).OnDelete(DeleteBehavior.SetNull);
+}
+
+internal class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
+{
+    public void Configure(EntityTypeBuilder<Recipe> b)
+    {
+        b.Property(r => r.Name).HasMaxLength(200);
+        b.HasMany(r => r.Ingredients).WithOne().HasForeignKey(i => i.RecipeId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(r => r.Name);
+    }
+}
+
+internal class ShoppingItemConfiguration : IEntityTypeConfiguration<ShoppingItem>
+{
+    public void Configure(EntityTypeBuilder<ShoppingItem> b)
+    {
+        b.HasOne<ShoppingCategory>().WithMany().HasForeignKey(i => i.CategoryId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(i => i.IsPurchased);
+    }
+}
+
+internal class ItemHistoryConfiguration : IEntityTypeConfiguration<ItemHistory>
+{
+    public void Configure(EntityTypeBuilder<ItemHistory> b)
+    {
+        b.HasIndex(h => h.NormalizedName).IsUnique();
+        b.HasOne<ShoppingCategory>().WithMany().HasForeignKey(h => h.CategoryId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal class PhotoConfiguration : IEntityTypeConfiguration<Photo>
+{
+    public void Configure(EntityTypeBuilder<Photo> b) => b.HasIndex(p => p.UploadedAtUtc);
+}

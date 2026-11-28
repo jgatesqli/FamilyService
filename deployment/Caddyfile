@@ -1,0 +1,29 @@
+# Caddy terminates HTTPS in front of the app using its own local certificate authority, so the app
+# works over HTTPS on a home network without a public domain. Install the root certificate on each
+# phone/tablet once: browse to http://<server>/ca.crt (see docs/installation.md).
+{
+	local_certs
+	# Our own http:// site below does the redirect (and serves /ca.crt).
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# Hostnames and IP addresses the app is reached at (FO_HOSTNAMES in .env, comma-separated).
+{$FO_HOSTNAMES:localhost} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}
+
+# Plain HTTP: serve the root certificate for installation, redirect everything else to HTTPS.
+http:// {
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=family-organizer-ca.crt"
+		file_server
+	}
+	handle {
+		redir https://{host}:{$FO_HTTPS_PORT:443}{uri} permanent
+	}
+}

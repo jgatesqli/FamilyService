@@ -1,0 +1,82 @@
+# Family Organizer — run everything with:   docker compose up -d
+# Settings come from .env (copy .env.example). Every setting has a working default.
+name: family-organizer
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-family_organizer}
+      POSTGRES_USER: ${POSTGRES_USER:-family}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-family}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: family-organizer:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-family_organizer};Username=${POSTGRES_USER:-family};Password=${POSTGRES_PASSWORD:-family}
+      Storage__DataPath: /data
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Photos, recipe photos and the keys that encrypt calendar credentials.
+      - app-data:/data
+    # Uncomment to also reach the app over plain HTTP on the server itself (e.g. a kiosk browser on the same machine).
+    # ports:
+    #   - "127.0.0.1:8080:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${FO_HTTP_PORT:-80}:80"
+      - "${FO_HTTPS_PORT:-443}:443"
+    environment:
+      FO_HOSTNAMES: ${FO_HOSTNAMES:-localhost}
+      FO_HTTPS_PORT: ${FO_HTTPS_PORT:-443}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-family_organizer}
+      PGUSER: ${POSTGRES_USER:-family}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-family}
+      BACKUP_HOUR: ${FO_BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${FO_BACKUP_KEEP_DAYS:-14}
+      BACKUP_DATA_KEEP: ${FO_BACKUP_DATA_KEEP:-2}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./deployment/backup.sh:/backup.sh:ro
+      - app-data:/data:ro
+      - ${FO_BACKUP_DIR:-./backups}:/backups
+
+volumes:
+  db-data:
+  app-data:
+  caddy-data:
+  caddy-config:

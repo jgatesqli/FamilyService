@@ -1,0 +1,48 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useSession } from '@/stores/session'
+
+// meta.bare: render without the top bar / nav. meta.public: reachable without a session.
+// meta.admin: administrators only.
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: null } },
+    { path: '/setup', name: 'setup', component: () => import('@/views/SetupWizard.vue'), meta: { bare: true, public: true } },
+    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { bare: true, public: true } },
+    { path: '/calendar', name: 'calendar', component: () => import('@/views/CalendarView.vue'), meta: { title: 'Calendar' } },
+    { path: '/chores', name: 'chores', component: () => import('@/views/ChoresView.vue'), meta: { title: 'Chores' } },
+    { path: '/meals', name: 'meals', component: () => import('@/views/MealsView.vue'), meta: { title: 'Meals' } },
+    { path: '/recipes', name: 'recipes', component: () => import('@/views/RecipesView.vue'), meta: { title: 'Recipes' } },
+    { path: '/recipes/new', name: 'recipe-new', component: () => import('@/views/RecipeEditView.vue'), meta: { title: 'New Recipe' } },
+    { path: '/recipes/:id', name: 'recipe', component: () => import('@/views/RecipeDetailView.vue'), props: true, meta: { title: 'Recipe' } },
+    { path: '/recipes/:id/edit', name: 'recipe-edit', component: () => import('@/views/RecipeEditView.vue'), props: true, meta: { title: 'Edit Recipe' } },
+    { path: '/shopping', name: 'shopping', component: () => import('@/views/ShoppingView.vue'), meta: { title: 'Shopping' } },
+    { path: '/photos', name: 'photos', component: () => import('@/views/PhotosView.vue'), meta: { title: 'Photos' } },
+    { path: '/getting-started', name: 'getting-started', component: () => import('@/views/GettingStartedView.vue'), meta: { title: 'Getting Started' } },
+    { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'Settings' } },
+    { path: '/users', name: 'users', component: () => import('@/views/UsersView.vue'), meta: { title: 'Users', admin: true } },
+    { path: '/audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { title: 'Audit Log', admin: true } },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const session = useSession()
+  if (!session.loaded) {
+    try {
+      await session.load()
+    } catch {
+      // Server unreachable: let the view render its own error state.
+      return true
+    }
+  }
+
+  if (session.setupRequired) return to.name === 'setup' ? true : { name: 'setup' }
+  if (to.name === 'setup') return { name: 'home' }
+  if (!to.meta.public && !session.canRead) return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
+  if (to.name === 'login' && session.canRead) return { name: 'home' }
+  if (to.meta.admin && !session.isAdmin) return { name: 'home' }
+  return true
+})
+
+export default router

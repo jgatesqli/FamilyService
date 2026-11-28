@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/bin
+**/obj
+frontend/dist
+backend/src/FamilyOrganizer.Api/data
+backups
+.git
+.env
+*.md
+!README.md
