@@ -72,3 +72,4 @@ backups/
 
 # Claude Code local state / worktrees
 .claude/
+backend/data/
