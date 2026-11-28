@@ -283,7 +283,7 @@ async function save() {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--fo-sketch-radius);
   border: 2px solid var(--bs-border-color);
   background: var(--bs-tertiary-bg);
   min-height: 52px;

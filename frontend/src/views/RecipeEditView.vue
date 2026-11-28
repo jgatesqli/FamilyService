@@ -345,7 +345,7 @@ function cancel() {
 }
 .photo-box {
   aspect-ratio: 4 / 3;
-  border-radius: 0.75rem;
+  border-radius: var(--fo-sketch-radius);
   overflow: hidden;
   background: var(--bs-tertiary-bg);
 }

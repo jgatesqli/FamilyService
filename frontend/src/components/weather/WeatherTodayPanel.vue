@@ -90,7 +90,7 @@ function hourLabel(time) {
 .hour {
   min-width: 52px;
   padding: 0.35rem 0.25rem;
-  border-radius: 0.6rem;
+  border-radius: var(--fo-sketch-radius);
   background: var(--bs-tertiary-bg);
 }
 </style>

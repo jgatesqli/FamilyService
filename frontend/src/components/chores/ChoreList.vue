@@ -100,7 +100,7 @@ function progress(chores) {
 }
 .member-column {
   background: var(--bs-tertiary-bg);
-  border-radius: var(--fo-radius, 0.9rem);
+  border-radius: var(--fo-sketch-radius-alt);
   padding: 0.75rem;
 }
 .all-clear {

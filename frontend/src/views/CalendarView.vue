@@ -395,7 +395,7 @@ function memberDots(occurrence) {
 .calendar-shell :deep(.fc-day-today .fc-daygrid-day-number span.ms-auto) {
   background: var(--bs-primary);
   color: #fff;
-  border-radius: 1rem;
+  border-radius: var(--fo-sketch-radius);
   padding: 0 0.45rem;
 }
 .calendar-shell :deep(.fc-event) {

@@ -144,7 +144,7 @@ useRealtime('photos', load)
   margin: 0 0 0.6rem;
   padding: 0;
   border: none;
-  border-radius: var(--fo-radius);
+  border-radius: var(--fo-sketch-radius-alt);
   overflow: hidden;
   background: var(--bs-tertiary-bg);
   break-inside: avoid;

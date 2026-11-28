@@ -36,7 +36,7 @@ const emit = defineEmits(['select'])
   flex-direction: column;
   align-items: center;
   padding: 0.9rem 0.5rem;
-  border-radius: 1rem;
+  border-radius: var(--fo-sketch-radius);
   border: 2px solid transparent;
   background: var(--bs-tertiary-bg);
 }

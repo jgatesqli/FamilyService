@@ -88,6 +88,6 @@ defineExpose({ clear })
 .pin-key {
   height: 68px;
   font-size: 1.75rem;
-  border-radius: 1rem;
+  border-radius: var(--fo-sketch-radius);
 }
 </style>

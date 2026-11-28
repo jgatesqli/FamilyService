@@ -1,7 +1,12 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
-import 'bootstrap/dist/css/bootstrap.min.css'
+// Bootswatch "Sketchy" theme (replaces Bootstrap's default CSS). Its fonts are bundled so the
+// hand-drawn look also works offline (the theme's own Google Fonts import is only a fallback).
+import '@fontsource/neucha'
+import '@fontsource/cabin-sketch/400.css'
+import '@fontsource/cabin-sketch/700.css'
+import 'bootswatch/dist/sketchy/bootstrap.min.css'
 import '@fortawesome/fontawesome-free/css/all.min.css'
 import './assets/main.css'
 

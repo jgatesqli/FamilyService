@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/cabin-sketch": "^5.3.0",
+    "@fontsource/neucha": "^5.3.0",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@fullcalendar/core": "^6.1.22",
     "@fullcalendar/daygrid": "^6.1.22",
@@ -21,6 +23,7 @@
     "@microsoft/signalr": "^11.0.0",
     "axios": "^1.21.1",
     "bootstrap": "^5.3.9",
+    "bootswatch": "^5.3.8",
     "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"

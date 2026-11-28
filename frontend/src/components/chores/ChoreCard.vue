@@ -139,7 +139,7 @@ async function confirmReturn() {
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
   border-left: 6px solid var(--member);
-  border-radius: var(--fo-radius, 0.9rem);
+  border-radius: var(--fo-sketch-radius-alt);
   overflow: hidden;
 }
 [data-bs-theme='dark'] .chore-card {

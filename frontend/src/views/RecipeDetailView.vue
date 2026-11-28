@@ -284,7 +284,7 @@ async function addToShopping() {
   width: 100%;
   max-height: 360px;
   object-fit: cover;
-  border-radius: var(--fo-radius);
+  border-radius: var(--fo-sketch-radius-alt);
 }
 .servings {
   width: 180px;

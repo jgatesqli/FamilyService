@@ -214,7 +214,7 @@ function makeShoppingList() {
   border: 1px solid var(--bs-border-color);
   border-left: 4px solid var(--bs-secondary-border-subtle);
   background: var(--bs-body-bg);
-  border-radius: 0.6rem;
+  border-radius: var(--fo-sketch-radius);
   padding: 0.5rem 0.65rem;
   display: flex;
   flex-direction: column;
@@ -238,7 +238,7 @@ function makeShoppingList() {
 .add-btn {
   border: 1px dashed var(--bs-border-color);
   background: transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--fo-sketch-radius);
   color: var(--bs-secondary-color);
   min-height: 44px;
   font-size: 0.9rem;
@@ -264,7 +264,7 @@ function makeShoppingList() {
   }
   .slot {
     background: var(--bs-tertiary-bg);
-    border-radius: 0.75rem;
+    border-radius: var(--fo-sketch-radius);
     margin-top: 0.5rem;
     padding: 0.5rem;
   }
