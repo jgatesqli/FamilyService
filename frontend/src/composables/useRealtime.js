@@ -20,8 +20,16 @@ function dispatch(topics) {
   }
 }
 
+let pending = Promise.resolve()
+
 /** (Re)connects; call after login/logout because the hub authenticates with the cookies at connect time. */
-export async function startRealtime() {
+export function startRealtime() {
+  // Serialize restarts so a stop() never interrupts a start() that is still negotiating.
+  pending = pending.then(connect, connect)
+  return pending
+}
+
+async function connect() {
   await stopRealtime()
   connection = new HubConnectionBuilder()
     .withUrl('/hubs/changes')

@@ -69,3 +69,6 @@ backups/
 .vs/
 .vscode/
 .idea/
+
+# Claude Code local state / worktrees
+.claude/
