@@ -49,6 +49,7 @@ services:
     environment:
       FO_HOSTNAMES: ${FO_HOSTNAMES:-localhost}
       FO_HTTPS_PORT: ${FO_HTTPS_PORT:-443}
+      FO_DEFAULT_SNI: ${FO_DEFAULT_SNI:-localhost}
     volumes:
       - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

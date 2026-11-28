@@ -6,6 +6,8 @@
 	# Our own http:// site below does the redirect (and serves /ca.crt).
 	auto_https disable_redirects
 	skip_install_trust
+	# Browsers send no server name when you browse to an IP address; use this certificate then.
+	default_sni {$FO_DEFAULT_SNI:localhost}
 }
 
 # Hostnames and IP addresses the app is reached at (FO_HOSTNAMES in .env, comma-separated).

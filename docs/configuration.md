@@ -14,6 +14,7 @@ Copy `.env.example` to `.env`. Every variable has a default, so the app also sta
 | Variable | Default | Description |
 | --- | --- | --- |
 | `FO_HOSTNAMES` | `localhost` | Comma-separated hostnames and IP addresses you use to reach the app, e.g. `localhost, familyhub.local, 192.168.1.50`. Caddy issues an HTTPS certificate for each. Browsing by a name that isn't listed gives a certificate error. |
+| `FO_DEFAULT_SNI` | `localhost` | The certificate Caddy uses when a browser connects by IP address (browsers send no server name for IPs). Set it to the IP you browse to, e.g. `192.168.1.50`. |
 | `FO_HTTP_PORT` | `80` | Host port for plain HTTP. It only serves the root certificate (`/ca.crt`) and redirects everything else to HTTPS. |
 | `FO_HTTPS_PORT` | `443` | Host port for HTTPS (the app itself). |
 | `TZ` | `UTC` | Server time zone (IANA name such as `America/Denver`). Used for logs and the backup schedule. The household time zone used for events and chores is set in the app. |
