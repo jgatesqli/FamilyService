@@ -12,7 +12,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Every Domain entity is mapped; feature-specific keys, indexes and relationships live in
         // IEntityTypeConfiguration classes in this assembly.
         foreach (var type in typeof(Entity).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && t.IsSubclassOf(typeof(Entity))))
-            modelBuilder.Entity(type);
+        {
+            // Ids are assigned in code (Guid v7). Without this, EF assumes a Guid key is store-generated and
+            // treats new children added to a tracked parent's collection as existing rows (UPDATE, not INSERT).
+            modelBuilder.Entity(type).Property(nameof(Entity.Id)).ValueGeneratedNever();
+        }
         modelBuilder.Entity<CalendarEventMember>().HasKey(m => new { m.EventId, m.UserId });
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
