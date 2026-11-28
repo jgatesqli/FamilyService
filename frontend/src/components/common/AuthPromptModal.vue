@@ -49,7 +49,7 @@ async function loginWithPin(pin) {
   try {
     await session.loginPin(selected.value.id, pin)
     startRealtime()
-    prompt.finish({ userId: selected.value.id })
+    prompt.finish({ userId: selected.value.id, pin })
   } catch (e) {
     error.value = e.message
   } finally {

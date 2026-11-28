@@ -50,7 +50,8 @@ client.interceptors.response.use(
           return Promise.reject(err)
         }
         const retry = { ...config, _authRetried: true, headers: { ...config.headers } }
-        if (mode === 'pin') retry.headers['X-Confirm-Pin'] = result.pin
+        // A PIN just typed to log in also confirms this action, so nobody is asked twice in a row.
+        if (result.pin) retry.headers['X-Confirm-Pin'] = result.pin
         return client(retry)
       }
     }

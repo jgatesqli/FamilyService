@@ -59,7 +59,8 @@ onMounted(loadEvents)
 watch(today, loadEvents)
 useRealtime('calendar', loadEvents)
 
-const relevant = (e) => !me.value || !e.memberIds.length || e.memberIds.includes(me.value.id)
+// Parents see the whole family's day; kids see their own and family-wide events.
+const relevant = (e) => !me.value || me.value.isParent || !e.memberIds.length || e.memberIds.includes(me.value.id)
 const sortEvents = (list) => [...list].sort((a, b) => (a.isAllDay === b.isAllDay ? a.start.localeCompare(b.start) : a.isAllDay ? -1 : 1))
 
 const todayEvents = computed(() =>
@@ -171,10 +172,6 @@ function eventColor(e) {
       <!-- Meals + shopping -->
       <section class="dash-col">
         <div class="fo-card mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="fo-section-title mb-0"><i class="fa-solid fa-utensils me-1" /> Meals today</h2>
-            <RouterLink :to="{ name: 'meals' }" class="small">Meal plan</RouterLink>
-          </div>
           <TodayMeals :date="today" />
         </div>
         <ShoppingSummaryCard class="mb-3" />
