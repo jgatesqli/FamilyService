@@ -1,0 +1,20 @@
+Family Organizer
+Copyright 2026 The Family Organizer contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product uses third-party open-source software, each under its own license, including:
+
+  Vue, Vue Router, Pinia, Vite (MIT)
+  Bootstrap (MIT)
+  Font Awesome Free (icons: CC BY 4.0, fonts: SIL OFL 1.1, code: MIT) - https://fontawesome.com
+  FullCalendar Standard (MIT)
+  Axios (MIT), @microsoft/signalr (MIT), Workbox / vite-plugin-pwa (MIT)
+  ASP.NET Core, Entity Framework Core (MIT)
+  Npgsql (PostgreSQL License)
+  Ical.Net (MIT)
+  Magick.NET (Apache 2.0) and ImageMagick (ImageMagick License)
+  PostgreSQL (PostgreSQL License), Caddy (Apache 2.0)
+
+Weather data is provided by Open-Meteo (https://open-meteo.com/) under the
+Creative Commons Attribution 4.0 International license (CC BY 4.0).
