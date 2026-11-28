@@ -5,4 +5,7 @@
     <Project Path="src/FamilyOrganizer.Domain/FamilyOrganizer.Domain.csproj" />
     <Project Path="src/FamilyOrganizer.Infrastructure/FamilyOrganizer.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FamilyOrganizer.Tests/FamilyOrganizer.Tests.csproj" />
+  </Folder>
 </Solution>
