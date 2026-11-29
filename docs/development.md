@@ -5,25 +5,27 @@
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) (see `backend/global.json`)
 - [Node.js 22+](https://nodejs.org/) and npm
 - Docker (for PostgreSQL, and to build the production image)
+- Git
+
+On Windows: `winget install --id Microsoft.DotNet.SDK.10 -e`, `winget install --id OpenJS.NodeJS.LTS -e`,
+`winget install --id Docker.DockerDesktop -e`, `winget install --id Git.Git -e` (see the README).
 
 ## Running locally
 
-1. Start a development database:
+1. Start the development database (PostgreSQL on `localhost:5544`, so it doesn't clash with a locally
+   installed PostgreSQL on 5432):
 
    ```bash
-   docker run -d --name fo-dev-db -p 5432:5432 \
-     -e POSTGRES_USER=family -e POSTGRES_PASSWORD=family -e POSTGRES_DB=family_organizer \
-     postgres:17-alpine
+   docker compose -f docker-compose.dev.yml up -d
    ```
 
-   `backend/src/FamilyOrganizer.Api/appsettings.json` already points at `localhost:5432` with these credentials.
-   Use a different port by overriding `ConnectionStrings__Default`.
+   `appsettings.Development.json` already points the API at it.
 
-2. Run the API on port 5080 (the frontend dev server proxies `/api` and `/hubs` there):
+2. Run the API (http://localhost:5080; the frontend dev server proxies `/api` and `/hubs` there):
 
    ```bash
    cd backend/src/FamilyOrganizer.Api
-   ASPNETCORE_URLS=http://localhost:5080 dotnet run --no-launch-profile
+   dotnet run
    ```
 
    Migrations are applied at startup. Uploaded photos and Data Protection keys go to `data/` relative to the

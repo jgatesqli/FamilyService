@@ -40,6 +40,42 @@ docker compose up -d
 Open `https://<your server>` and follow the setup wizard. See **[docs/installation.md](docs/installation.md)** for
 details, including trusting the HTTPS certificate on phones.
 
+## Setting up a PC (Windows)
+
+Run these in PowerShell. [winget](https://learn.microsoft.com/windows/package-manager/winget/) is built into
+Windows 10/11; close and reopen PowerShell after installing so the new commands are on your PATH.
+
+**To run the app** (Docker builds everything else inside containers):
+
+```powershell
+winget install --id Docker.DockerDesktop -e
+winget install --id Git.Git -e
+```
+
+Restart, start Docker Desktop once (enable *Settings → General → Start Docker Desktop when you sign in*), then
+follow **Quick start** above.
+
+**To develop** (run the API and frontend from source), also install:
+
+```powershell
+winget install --id Microsoft.DotNet.SDK.10 -e
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+Check everything is in place:
+
+```powershell
+docker version
+git --version
+dotnet --list-sdks     # needs a 10.0.x line
+node --version         # 22 or newer
+```
+
+Already have older versions? `winget upgrade --all` updates everything winget manages. On macOS use
+[Homebrew](https://brew.sh/) (`brew install --cask docker dotnet-sdk` and `brew install git node`); on Linux,
+install Docker Engine, the [.NET 10 SDK](https://learn.microsoft.com/dotnet/core/install/linux) and Node.js from
+your distribution or the vendors' packages. Then see [Development](docs/development.md).
+
 ## Documentation
 
 | Guide | What's inside |
