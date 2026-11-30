@@ -1,3 +1,4 @@
+using FamilyOrganizer.Application.Coins;
 using FamilyOrganizer.Application.Common;
 using FamilyOrganizer.Application.Users;
 using FamilyOrganizer.Domain.Chores;
@@ -13,6 +14,7 @@ public class ChoreService(
     IHouseholdClock clock,
     AuthService auth,
     ChoreGenerator generator,
+    CoinService coins,
     IAuditLog audit,
     IChangeNotifier notifier)
 {
@@ -99,6 +101,7 @@ public class ChoreService(
                 StartDate = start,
                 EndDate = ValidateEndDate(repeat.EndDate, start),
                 DueTime = request.DueTime,
+                Coins = CoinService.ValidateReward(request.Coins),
             };
             db.Set<ChoreSeries>().Add(series);
             await generator.GenerateAsync(series, ct);
@@ -118,6 +121,7 @@ public class ChoreService(
             AssignedByUserId = parent.Id,
             DueDate = request.DueDate,
             DueTime = request.DueTime,
+            Coins = CoinService.ValidateReward(request.Coins),
         };
         chore.Activity.Add(new ChoreActivity { ChoreId = chore.Id, Action = ChoreAction.Created, ActorUserId = parent.Id, Note = $"Assigned to {assignee.Name}" });
         db.Set<Chore>().Add(chore);
@@ -151,6 +155,8 @@ public class ChoreService(
         chore.Description = description;
         chore.DueDate = request.DueDate;
         chore.DueTime = request.DueTime;
+        // An already verified chore keeps the reward it paid out; the new amount only matters before then.
+        chore.Coins = CoinService.ValidateReward(request.Coins);
 
         await audit.RecordAsync("chore.updated", "Chore", chore.Id, $"{parent.Name} edited \"{title}\"", ct);
         await db.SaveChangesAsync(ct);
@@ -179,6 +185,7 @@ public class ChoreService(
         series.StartDate = start;
         series.EndDate = ValidateEndDate(repeat.EndDate, start);
         series.DueTime = request.DueTime;
+        series.Coins = CoinService.ValidateReward(request.Coins);
 
         await RemoveUpcomingAssignedAsync(series.Id, ct);
         series.GeneratedThrough = clock.Today.AddDays(-1);
@@ -234,9 +241,10 @@ public class ChoreService(
             chore.VerifiedByUserId = user.Id;
             AddActivity(chore, ChoreAction.Verified, user, null);
         }
+        var rewarded = chore.Status == ChoreStatus.Verified && await coins.AwardChoreAsync(chore, user, ct);
         await audit.RecordAsync("chore.completed", "Chore", chore.Id, $"{user.Name} completed \"{chore.Title}\"", ct);
         await db.SaveChangesAsync(ct);
-        await notifier.NotifyAsync(ChangeTopics.Chores);
+        await NotifyAsync(rewarded);
         return ToDto(chore, user);
     }
 
@@ -251,9 +259,10 @@ public class ChoreService(
         chore.VerifiedAtUtc = clock.UtcNow;
         chore.VerifiedByUserId = parent.Id;
         AddActivity(chore, ChoreAction.Verified, parent, null);
+        var rewarded = await coins.AwardChoreAsync(chore, parent, ct);
         await audit.RecordAsync("chore.verified", "Chore", chore.Id, $"{parent.Name} verified \"{chore.Title}\"", ct);
         await db.SaveChangesAsync(ct);
-        await notifier.NotifyAsync(ChangeTopics.Chores);
+        await NotifyAsync(rewarded);
         return ToDto(chore, parent);
     }
 
@@ -283,17 +292,17 @@ public class ChoreService(
 
     public async Task<IReadOnlyList<ChoreTemplateDto>> ListTemplatesAsync(CancellationToken ct) =>
         await db.Set<ChoreTemplate>().AsNoTracking().OrderBy(t => t.Title)
-            .Select(t => new ChoreTemplateDto(t.Id, t.Title, t.Description)).ToListAsync(ct);
+            .Select(t => new ChoreTemplateDto(t.Id, t.Title, t.Description, t.Coins)).ToListAsync(ct);
 
     public async Task<ChoreTemplateDto> CreateTemplateAsync(ChoreTemplateRequest request, CancellationToken ct)
     {
         await currentUser.RequireParentAsync(ct);
         var (title, description) = ValidateText(request.Title, request.Description);
-        var template = new ChoreTemplate { Title = title, Description = description };
+        var template = new ChoreTemplate { Title = title, Description = description, Coins = CoinService.ValidateReward(request.Coins) };
         db.Set<ChoreTemplate>().Add(template);
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Chores);
-        return new ChoreTemplateDto(template.Id, template.Title, template.Description);
+        return new ChoreTemplateDto(template.Id, template.Title, template.Description, template.Coins);
     }
 
     public async Task<ChoreTemplateDto> UpdateTemplateAsync(Guid id, ChoreTemplateRequest request, CancellationToken ct)
@@ -301,9 +310,10 @@ public class ChoreService(
         await currentUser.RequireParentAsync(ct);
         var template = await db.Set<ChoreTemplate>().FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Template not found.");
         (template.Title, template.Description) = ValidateText(request.Title, request.Description);
+        template.Coins = CoinService.ValidateReward(request.Coins);
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Chores);
-        return new ChoreTemplateDto(template.Id, template.Title, template.Description);
+        return new ChoreTemplateDto(template.Id, template.Title, template.Description, template.Coins);
     }
 
     public async Task DeleteTemplateAsync(Guid id, CancellationToken ct)
@@ -324,7 +334,7 @@ public class ChoreService(
         var anonymousDisplay = user is null && currentUser.IsDisplayDevice;
         var series = c.Series;
         return new ChoreDto(
-            c.Id, c.Title, c.Description, c.AssigneeUserId, c.AssignedByUserId, c.DueDate, c.DueTime, c.Status,
+            c.Id, c.Title, c.Description, c.AssigneeUserId, c.AssignedByUserId, c.DueDate, c.DueTime, c.Coins, c.Status,
             ChoreRules.IsOverdue(c, clock.Now),
             c.CompletedAtUtc, c.CompletedByUserId, c.VerifiedAtUtc, c.VerifiedByUserId, c.ReturnNote, c.SeriesId,
             series is { IsActive: true } ? ChoreRepeat.Summary(series.RecurrenceRule, series.EndDate) : null,
@@ -335,8 +345,11 @@ public class ChoreService(
     }
 
     private static ChoreSeriesDto ToSeriesDto(ChoreSeries s) => new(
-        s.Id, s.Title, s.Description, s.AssigneeUserId, s.AssignedByUserId, s.StartDate, s.EndDate, s.DueTime,
+        s.Id, s.Title, s.Description, s.AssigneeUserId, s.AssignedByUserId, s.StartDate, s.EndDate, s.DueTime, s.Coins,
         ChoreRepeat.FromRule(s.RecurrenceRule, s.EndDate), ChoreRepeat.Summary(s.RecurrenceRule, s.EndDate));
+
+    private Task NotifyAsync(bool coinsChanged) =>
+        coinsChanged ? notifier.NotifyAsync(ChangeTopics.Chores, ChangeTopics.Coins) : notifier.NotifyAsync(ChangeTopics.Chores);
 
     private async Task<Chore> LoadAsync(Guid id, CancellationToken ct) =>
         await db.Set<Chore>().Include(c => c.Series).FirstOrDefaultAsync(c => c.Id == id, ct)

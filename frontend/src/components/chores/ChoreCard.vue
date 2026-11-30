@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
+import CoinAmount from '@/components/common/CoinAmount.vue'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
 import { choresApi } from '@/api/chores'
 import { useSession } from '@/stores/session'
@@ -95,6 +96,7 @@ async function confirmReturn() {
           <i class="fa-solid fa-rotate-left me-1" />{{ chore.returnNote }}
         </div>
       </div>
+      <CoinAmount v-if="chore.coins" :amount="chore.coins" plus pill class="flex-shrink-0" />
       <span class="badge rounded-pill status-pill" :class="status.cls">
         <i class="fa-solid me-1" :class="status.icon" /><span :class="{ 'd-none d-sm-inline': compact }">{{ status.label }}</span>
       </span>

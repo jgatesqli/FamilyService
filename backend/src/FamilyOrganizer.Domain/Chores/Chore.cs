@@ -36,6 +36,9 @@ public class Chore : Entity
     public DateOnly? DueDate { get; set; }
     public TimeOnly? DueTime { get; set; }
 
+    /// <summary>Coins the assignee earns when the chore is verified (0 = no reward).</summary>
+    public int Coins { get; set; }
+
     public ChoreStatus Status { get; set; } = ChoreStatus.Assigned;
     public DateTime? CompletedAtUtc { get; set; }
     public Guid? CompletedByUserId { get; set; }
@@ -60,6 +63,10 @@ public class ChoreSeries : Entity
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
     public TimeOnly? DueTime { get; set; }
+
+    /// <summary>Coin reward copied to each generated instance.</summary>
+    public int Coins { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>Instances have been generated up to and including this date.</summary>
@@ -81,5 +88,6 @@ public class ChoreTemplate : Entity
 {
     public string Title { get; set; } = "";
     public string? Description { get; set; }
+    public int Coins { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

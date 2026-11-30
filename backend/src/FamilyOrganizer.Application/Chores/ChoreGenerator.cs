@@ -75,6 +75,7 @@ public class ChoreGenerator(IAppDbContext db, IHouseholdClock clock)
                 AssignedByUserId = series.AssignedByUserId,
                 DueDate = date,
                 DueTime = series.DueTime,
+                Coins = series.Coins,
             };
             chore.Activity.Add(new ChoreActivity { ChoreId = chore.Id, Action = ChoreAction.Created, ActorUserId = series.AssignedByUserId, Note = "Repeating chore" });
             db.Set<Chore>().Add(chore);

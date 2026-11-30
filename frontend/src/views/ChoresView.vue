@@ -3,12 +3,15 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChoreList from '@/components/chores/ChoreList.vue'
 import ChoreEditor from '@/components/chores/ChoreEditor.vue'
+import CoinAmount from '@/components/common/CoinAmount.vue'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
 import { useChores, isoDay } from '@/components/chores/useChores'
+import { useCoins } from '@/stores/coins'
 import { useSession } from '@/stores/session'
 import { useAuthPrompt } from '@/stores/authPrompt'
 
 const session = useSession()
+const coins = useCoins()
 const prompt = useAuthPrompt()
 const route = useRoute()
 const router = useRouter()
@@ -175,6 +178,7 @@ function onChanged() {
           @click="memberId = memberId === m.id ? null : m.id"
         >
           <MemberAvatar :member="m" :size="26" />{{ m.name }}
+          <CoinAmount :amount="coins.balanceOf(m.id)" class="small" />
         </button>
       </div>
     </div>

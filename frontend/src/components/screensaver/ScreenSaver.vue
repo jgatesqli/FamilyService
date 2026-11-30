@@ -2,9 +2,11 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NightModeOverlay from './NightModeOverlay.vue'
+import PetPlayground from '@/components/pets/PetPlayground.vue'
 import { isWithinWindow, startRequest } from './useScreensaver'
 import { weatherIcon } from './weatherIcon'
 import { photoUrl } from '@/api/photos'
+import { usePets } from '@/stores/pets'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useRealtime } from '@/composables/useRealtime'
@@ -17,6 +19,7 @@ import { useRealtime } from '@/composables/useRealtime'
 const session = useSession()
 const ui = useUi()
 const router = useRouter()
+const pets = usePets()
 
 const active = ref(false)
 const manual = ref(false)
@@ -80,6 +83,16 @@ async function loadPhotos() {
   }
 }
 
+// The family's pets walk along the bottom of the screen (not at night).
+const showPets = computed(() => !isNight.value && pets.pets.length > 0)
+async function loadPets() {
+  try {
+    pets.$patch(await fetchJson('/api/pets'))
+  } catch {
+    /* keep what we had */
+  }
+}
+
 async function loadWeather() {
   try {
     weather.value = await fetchJson('/api/weather')
@@ -114,6 +127,7 @@ function activate(isManual) {
   active.value = true
   ui.screensaverActive = true
   loadPhotos()
+  loadPets()
   loadWeather()
   weatherTimer = setInterval(loadWeather, 10 * 60000)
   startSlides()
@@ -172,6 +186,7 @@ onUnmounted(() => {
 })
 
 useRealtime('photos', () => active.value && loadPhotos())
+useRealtime('pets', () => active.value && loadPets())
 </script>
 
 <template>
@@ -205,7 +220,7 @@ useRealtime('photos', () => active.value && loadPhotos())
               />
             </div>
           </TransitionGroup>
-          <div class="overlay-bar">
+          <div class="overlay-bar" :class="{ 'with-pets': showPets }">
             <div>
               <div class="ss-time">{{ time }}</div>
               <div class="ss-date">{{ date }}</div>
@@ -218,6 +233,10 @@ useRealtime('photos', () => active.value && loadPhotos())
             </div>
           </div>
         </template>
+
+        <div v-if="showPets" class="ss-pets" :class="{ plain: !current }">
+          <PetPlayground :pets="pets.walkers" transparent :interactive="false" :size="130" :height="200" />
+        </div>
 
         <!-- Clock only (night, or no photos yet) -->
         <div v-else class="clock-only">
@@ -315,6 +334,26 @@ useRealtime('photos', () => active.value && loadPhotos())
   padding: 3rem 3rem 2.5rem;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+/* Pets get the bottom strip; the time and weather sit just above them. */
+.overlay-bar.with-pets {
+  bottom: 200px;
+  padding-bottom: 0.5rem;
+}
+.ss-pets {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 0 1rem;
+  /* Continues the overlay bar's gradient (which ends at 0.65) so there's no visible band. */
+  background: rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+/* Over the clock-only screen there's no photo to darken. */
+.ss-pets.plain {
+  background: none;
 }
 .ss-time {
   font-size: clamp(2.5rem, 7vw, 6rem);

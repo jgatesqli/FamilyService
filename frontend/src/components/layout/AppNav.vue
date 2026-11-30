@@ -21,6 +21,8 @@ const items = computed(() => {
     { to: 'recipes', icon: 'fa-book-open', label: 'Recipes' },
     { to: 'shopping', icon: 'fa-cart-shopping', label: 'Shopping' },
     { to: 'photos', icon: 'fa-images', label: 'Photos' },
+    { to: 'pet', icon: 'fa-paw', label: 'My Pet' },
+    { to: 'store', icon: 'fa-store', label: 'Pet Store' },
     { divider: true },
     { to: 'getting-started', icon: 'fa-circle-question', label: 'Getting Started' },
     { to: 'settings', icon: 'fa-gear', label: 'Settings' },

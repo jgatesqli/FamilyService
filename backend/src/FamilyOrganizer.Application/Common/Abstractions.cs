@@ -66,6 +66,8 @@ public static class ChangeTopics
 {
     public const string Calendar = "calendar";
     public const string Chores = "chores";
+    public const string Coins = "coins";
+    public const string Pets = "pets";
     public const string Meals = "meals";
     public const string Recipes = "recipes";
     public const string Shopping = "shopping";

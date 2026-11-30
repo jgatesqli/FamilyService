@@ -1,7 +1,9 @@
 using FamilyOrganizer.Domain.Audit;
 using FamilyOrganizer.Domain.Calendar;
 using FamilyOrganizer.Domain.Chores;
+using FamilyOrganizer.Domain.Coins;
 using FamilyOrganizer.Domain.Meals;
+using FamilyOrganizer.Domain.Pets;
 using FamilyOrganizer.Domain.Photos;
 using FamilyOrganizer.Domain.Recipes;
 using FamilyOrganizer.Domain.Shopping;
@@ -85,6 +87,32 @@ internal class ChoreSeriesConfiguration : IEntityTypeConfiguration<ChoreSeries>
 {
     public void Configure(EntityTypeBuilder<ChoreSeries> b) =>
         b.HasOne<User>().WithMany().HasForeignKey(s => s.AssigneeUserId).OnDelete(DeleteBehavior.Restrict);
+}
+
+internal class CoinTransactionConfiguration : IEntityTypeConfiguration<CoinTransaction>
+{
+    public void Configure(EntityTypeBuilder<CoinTransaction> b)
+    {
+        b.Property(t => t.Reason).HasMaxLength(200);
+        b.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
+        // A chore pays out once, even if two parents verify it at the same moment. No FK: the reward
+        // stays in the history when the chore is deleted.
+        b.HasIndex(t => t.ChoreId).IsUnique().HasFilter("\"ChoreId\" IS NOT NULL");
+    }
+}
+
+internal class PetConfiguration : IEntityTypeConfiguration<Pet>
+{
+    public void Configure(EntityTypeBuilder<Pet> b)
+    {
+        b.Property(p => p.Species).HasMaxLength(20);
+        b.Property(p => p.Skin).HasMaxLength(20);
+        b.Property(p => p.Name).HasMaxLength(30);
+        // One pet per person.
+        b.HasIndex(p => p.OwnerUserId).IsUnique();
+        b.HasOne<User>().WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
+    }
 }
 
 internal class MealConfiguration : IEntityTypeConfiguration<Meal>

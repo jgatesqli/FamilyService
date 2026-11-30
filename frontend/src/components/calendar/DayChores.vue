@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import CoinAmount from '@/components/common/CoinAmount.vue'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
 import { useSession } from '@/stores/session'
 import { formatTime } from '@/utils/format'
@@ -39,6 +40,7 @@ const sortedChores = computed(() =>
             <span v-else-if="c.dueTime">Due {{ formatTime(c.dueTime) }}</span>
           </div>
         </div>
+        <CoinAmount v-if="c.coins" :amount="c.coins" plus pill />
         <span class="badge" :class="STATUS[c.status]?.cls || 'text-bg-secondary'" :title="STATUS[c.status]?.label">
           <i :class="STATUS[c.status]?.icon" />
         </span>

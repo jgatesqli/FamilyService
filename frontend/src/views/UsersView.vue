@@ -1,12 +1,15 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
+import CoinAmount from '@/components/common/CoinAmount.vue'
 import ColorPicker from '@/components/common/ColorPicker.vue'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
 import { usersApi } from '@/api/auth'
+import { coinsApi } from '@/api/coins'
+import { useCoins } from '@/stores/coins'
 import { useSession } from '@/stores/session'
 import { useRealtime } from '@/composables/useRealtime'
-import { MEMBER_COLORS } from '@/utils/format'
+import { MEMBER_COLORS, formatDateTime } from '@/utils/format'
 
 const session = useSession()
 const users = ref([])
@@ -25,6 +28,13 @@ async function load() {
 }
 onMounted(load)
 useRealtime('users', load)
+
+const coins = useCoins()
+onMounted(coins.load)
+useRealtime('coins', () => {
+  coins.load()
+  if (coinTarget.value) loadCoinHistory()
+})
 
 // ---- Add / edit ----------------------------------------------------------
 const editing = ref(null) // null | 'new' | user
@@ -123,6 +133,47 @@ async function saveCred() {
   }
 }
 
+// ---- Coins ---------------------------------------------------------------------
+const coinTarget = ref(null)
+const coinHistory = ref(null)
+const coinForm = reactive({ direction: 'add', amount: null, reason: '' })
+const coinError = ref('')
+const coinBusy = ref(false)
+const coinOpen = computed({ get: () => !!coinTarget.value, set: (v) => !v && (coinTarget.value = null) })
+const COIN_KINDS = { ChoreReward: 'fa-broom', Adjustment: 'fa-user-shield', Purchase: 'fa-store', PetCare: 'fa-paw' }
+
+async function loadCoinHistory() {
+  try {
+    coinHistory.value = await coinsApi.history(coinTarget.value.id)
+  } catch (e) {
+    if (!e.cancelled) coinError.value = e.message
+  }
+}
+
+function openCoins(u) {
+  coinTarget.value = u
+  coinHistory.value = null
+  Object.assign(coinForm, { direction: 'add', amount: null, reason: '' })
+  coinError.value = ''
+  loadCoinHistory()
+}
+
+async function saveCoins() {
+  coinError.value = ''
+  const amount = Math.round(Number(coinForm.amount) || 0)
+  if (amount <= 0) return (coinError.value = 'Enter how many coins.')
+  coinBusy.value = true
+  try {
+    await coinsApi.adjust(coinTarget.value.id, coinForm.direction === 'add' ? amount : -amount, coinForm.reason.trim() || null)
+    Object.assign(coinForm, { amount: null, reason: '' })
+    await Promise.all([coins.load(), loadCoinHistory()])
+  } catch (e) {
+    if (!e.cancelled) coinError.value = e.message
+  } finally {
+    coinBusy.value = false
+  }
+}
+
 async function unlock(u) {
   await usersApi.unlock(u.id)
   load()
@@ -153,6 +204,7 @@ async function unlock(u) {
               <span v-if="u.isParent" class="badge text-bg-primary">Parent</span>
               <span v-if="!u.isActive" class="badge text-bg-secondary">Inactive</span>
               <span v-if="u.isLockedOut" class="badge text-bg-danger">Locked</span>
+              <CoinAmount v-if="u.isActive" :amount="coins.balanceOf(u.id)" pill class="ms-auto" />
             </div>
             <div v-if="u.username" class="small text-body-secondary">Username: {{ u.username }}</div>
             <div class="d-flex flex-wrap gap-2 mt-2">
@@ -160,6 +212,9 @@ async function unlock(u) {
               <button type="button" class="btn btn-sm btn-outline-secondary" @click="openCred(u, 'pin')"><i class="fa-solid fa-key me-1" />Reset PIN</button>
               <button v-if="u.isAdmin" type="button" class="btn btn-sm btn-outline-secondary" @click="openCred(u, 'password')">
                 <i class="fa-solid fa-lock me-1" />Set password
+              </button>
+              <button v-if="u.isActive" type="button" class="btn btn-sm btn-outline-warning" @click="openCoins(u)">
+                <i class="fa-solid fa-coins me-1" />Coins
               </button>
               <button v-if="u.isLockedOut" type="button" class="btn btn-sm btn-outline-danger" @click="unlock(u)">Unlock</button>
             </div>
@@ -224,6 +279,44 @@ async function unlock(u) {
       </template>
     </AppModal>
 
+    <AppModal v-model="coinOpen" :title="`${coinTarget?.name}'s coins`">
+      <div class="text-center mb-3">
+        <CoinAmount :amount="coinHistory?.balance ?? coins.balanceOf(coinTarget?.id)" class="fs-2" />
+      </div>
+      <form id="coin-form" class="mb-3" @submit.prevent="saveCoins">
+        <div class="btn-group w-100 mb-2" role="group" aria-label="Add or remove">
+          <input id="cf-add" v-model="coinForm.direction" type="radio" class="btn-check" value="add" />
+          <label class="btn btn-outline-success" for="cf-add"><i class="fa-solid fa-plus me-1" />Add</label>
+          <input id="cf-remove" v-model="coinForm.direction" type="radio" class="btn-check" value="remove" />
+          <label class="btn btn-outline-danger" for="cf-remove"><i class="fa-solid fa-minus me-1" />Remove</label>
+        </div>
+        <div class="d-flex gap-2">
+          <input v-model.number="coinForm.amount" type="number" min="1" max="100000" class="form-control" style="width: 120px" placeholder="Amount" aria-label="Amount" required />
+          <input v-model="coinForm.reason" class="form-control" maxlength="200" placeholder="Reason (optional)" aria-label="Reason" />
+        </div>
+        <div v-if="coinError" class="text-danger small mt-2">{{ coinError }}</div>
+      </form>
+      <div class="fw-semibold mb-1">History</div>
+      <div v-if="!coinHistory" class="text-center py-3"><span class="spinner-border spinner-border-sm" /></div>
+      <div v-else-if="!coinHistory.transactions.length" class="small text-body-secondary">No coins yet.</div>
+      <ul v-else class="list-unstyled mb-0 coin-history">
+        <li v-for="t in coinHistory.transactions" :key="t.id" class="d-flex align-items-center gap-2 py-2 border-bottom">
+          <i class="fa-solid fa-fw text-body-secondary" :class="COIN_KINDS[t.kind]" />
+          <div class="flex-grow-1 min-w-0">
+            <div class="text-truncate">{{ t.reason }}</div>
+            <div class="small text-body-secondary">{{ formatDateTime(t.createdAtUtc) }}<span v-if="t.actorName"> · {{ t.actorName }}</span></div>
+          </div>
+          <span class="fw-semibold text-nowrap" :class="t.amount > 0 ? 'text-success' : 'text-danger'">{{ t.amount > 0 ? '+' : '' }}{{ t.amount.toLocaleString() }}</span>
+        </li>
+      </ul>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="coinTarget = null">Close</button>
+        <button type="submit" form="coin-form" class="btn" :class="coinForm.direction === 'add' ? 'btn-success' : 'btn-danger'" :disabled="coinBusy">
+          <span v-if="coinBusy" class="spinner-border spinner-border-sm me-1" />{{ coinForm.direction === 'add' ? 'Add coins' : 'Remove coins' }}
+        </button>
+      </template>
+    </AppModal>
+
     <AppModal v-model="credOpen" :title="credKind === 'pin' ? `Reset PIN for ${credTarget?.name}` : `Set password for ${credTarget?.name}`" size="sm">
       <form id="cred-form" @submit.prevent="saveCred">
         <input
@@ -244,3 +337,13 @@ async function unlock(u) {
     </AppModal>
   </div>
 </template>
+
+<style scoped>
+.coin-history {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.min-w-0 {
+  min-width: 0;
+}
+</style>

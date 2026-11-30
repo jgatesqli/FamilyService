@@ -10,6 +10,7 @@ public record ChoreDto(
     Guid AssignedByUserId,
     DateOnly? DueDate,
     TimeOnly? DueTime,
+    int Coins,
     ChoreStatus Status,
     bool IsOverdue,
     DateTime? CompletedAtUtc,
@@ -37,6 +38,7 @@ public record ChoreSeriesDto(
     DateOnly StartDate,
     DateOnly? EndDate,
     TimeOnly? DueTime,
+    int Coins,
     ChoreRepeatDto Repeat,
     string RecurrenceSummary);
 
@@ -47,15 +49,16 @@ public record ChoreRequest(
     Guid AssigneeUserId,
     DateOnly? DueDate,
     TimeOnly? DueTime,
-    ChoreRepeatDto? Repeat);
+    ChoreRepeatDto? Repeat,
+    int Coins = 0);
 
 public record CreateChoreResult(Guid? ChoreId, Guid? SeriesId);
 
 public record ReturnChoreRequest(string? Note);
 
-public record ChoreTemplateDto(Guid Id, string Title, string? Description);
+public record ChoreTemplateDto(Guid Id, string Title, string? Description, int Coins);
 
-public record ChoreTemplateRequest(string Title, string? Description);
+public record ChoreTemplateRequest(string Title, string? Description, int Coins = 0);
 
 /// <summary>Filters for listing chores. View: "mine", "all" (default) or "awaiting" (completed, waiting for a parent).</summary>
 public record ChoreQuery(

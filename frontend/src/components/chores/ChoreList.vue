@@ -1,9 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import ChoreCard from './ChoreCard.vue'
 import ChoreDetailModal from './ChoreDetailModal.vue'
+import CoinAmount from '@/components/common/CoinAmount.vue'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
+import { useCoins } from '@/stores/coins'
 import { useSession } from '@/stores/session'
+import { useRealtime } from '@/composables/useRealtime'
 
 // A list of chores, optionally in one column per family member (kitchen screen). Tapping a chore
 // opens its details; workflow buttons work in place. Reusable on the dashboard.
@@ -20,6 +23,9 @@ const props = defineProps({
 const emit = defineEmits(['changed'])
 
 const session = useSession()
+const coins = useCoins()
+onMounted(coins.load)
+useRealtime('coins', coins.load)
 const detailId = ref(null)
 const detailOpen = ref(false)
 
@@ -57,6 +63,7 @@ function progress(chores) {
         <header class="d-flex align-items-center gap-2 mb-2">
           <MemberAvatar :member="g.member" :size="compact ? 30 : 38" />
           <span class="fw-semibold fs-5 text-truncate">{{ g.member?.name || 'Former members' }}</span>
+          <CoinAmount v-if="g.member" :amount="coins.balanceOf(g.member.id)" class="small" />
           <span v-if="g.chores.length" class="ms-auto small text-body-secondary">{{ progress(g.chores).done }}/{{ progress(g.chores).total }}</span>
         </header>
         <div v-if="g.chores.length" class="progress mb-2" role="progressbar" style="height: 6px" :aria-valuenow="progress(g.chores).pct">

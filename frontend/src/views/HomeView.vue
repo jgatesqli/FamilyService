@@ -5,8 +5,10 @@ import WeatherTodayPanel from '@/components/weather/WeatherTodayPanel.vue'
 import ChoreList from '@/components/chores/ChoreList.vue'
 import TodayMeals from '@/components/meals/TodayMeals.vue'
 import ShoppingSummaryCard from '@/components/shopping/ShoppingSummaryCard.vue'
+import PetPlayground from '@/components/pets/PetPlayground.vue'
 import { calendarApi } from '@/api/calendar'
 import { useChores } from '@/components/chores/useChores'
+import { usePets } from '@/stores/pets'
 import { useSession } from '@/stores/session'
 import { useWeather } from '@/stores/weather'
 import { useRealtime } from '@/composables/useRealtime'
@@ -57,6 +59,12 @@ async function loadEvents() {
 }
 onMounted(loadEvents)
 watch(today, loadEvents)
+const pets = usePets()
+onMounted(pets.load)
+useRealtime('pets', pets.load)
+// Moods change overnight (a missed day makes a pet sad) without anything else changing.
+watch(today, pets.load)
+
 useRealtime('calendar', loadEvents)
 
 // Parents see the whole family's day; kids see their own and family-wide events.
@@ -100,6 +108,15 @@ function eventColor(e) {
         <div class="fs-5 fw-semibold">{{ choreProgress.done }} / {{ choreProgress.total }} done</div>
       </div>
     </div>
+
+    <!-- The family's pets wander along the top -->
+    <section v-if="pets.pets.length" class="fo-card mb-3 pets-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="fo-section-title mb-0"><i class="fa-solid fa-paw me-1" /> Our pets</h2>
+        <RouterLink :to="{ name: 'pet' }" class="small">{{ me ? 'My pet' : 'Pets' }}</RouterLink>
+      </div>
+      <PetPlayground :pets="pets.walkers" :size="100" :height="160" />
+    </section>
 
     <div class="dash-grid">
       <!-- Weather + today's schedule -->

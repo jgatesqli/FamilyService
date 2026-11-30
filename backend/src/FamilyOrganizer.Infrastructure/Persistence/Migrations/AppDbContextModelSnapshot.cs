@@ -26,7 +26,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Action")
@@ -65,7 +64,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Calendar.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -148,7 +146,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Calendar.ExternalCalendar", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("AccountId")
@@ -192,7 +189,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Calendar.ExternalCalendarAccount", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -235,7 +231,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Chores.Chore", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("AssignedByUserId")
@@ -243,6 +238,9 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("AssigneeUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Coins")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -298,7 +296,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Chores.ChoreActivity", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Action")
@@ -326,7 +323,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Chores.ChoreSeries", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("AssignedByUserId")
@@ -334,6 +330,9 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("AssigneeUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Coins")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -374,8 +373,10 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Chores.ChoreTemplate", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Coins")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -392,10 +393,48 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.ToTable("ChoreTemplate");
                 });
 
+            modelBuilder.Entity("FamilyOrganizer.Domain.Coins.CoinTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ChoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChoreId")
+                        .IsUnique()
+                        .HasFilter("\"ChoreId\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("CoinTransaction");
+                });
+
             modelBuilder.Entity("FamilyOrganizer.Domain.Households.Household", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("CalendarSyncMinutes")
@@ -461,7 +500,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Meals.Meal", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -495,7 +533,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Meals.MealComponent", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("MealId")
@@ -523,10 +560,55 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.ToTable("MealComponent");
                 });
 
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.Pet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AdoptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastFedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastWateredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PoopsScooped")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PoopsScoopedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Skin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Species")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId")
+                        .IsUnique();
+
+                    b.ToTable("Pet");
+                });
+
             modelBuilder.Entity("FamilyOrganizer.Domain.Photos.Photo", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Caption")
@@ -579,7 +661,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Recipes.Recipe", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.PrimitiveCollection<List<string>>("Categories")
@@ -638,7 +719,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Recipes.RecipeIngredient", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
@@ -670,7 +750,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Shopping.ItemHistory", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<double?>("AverageIntervalDays")
@@ -712,7 +791,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Shopping.ShoppingCategory", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
@@ -730,7 +808,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Shopping.ShoppingItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("AddedAtUtc")
@@ -779,7 +856,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Users.DisplayDevice", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -813,7 +889,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Avatar")
@@ -873,7 +948,6 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamilyOrganizer.Domain.Weather.WeatherSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("FetchedAtUtc")
@@ -974,6 +1048,15 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FamilyOrganizer.Domain.Coins.CoinTransaction", b =>
+                {
+                    b.HasOne("FamilyOrganizer.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FamilyOrganizer.Domain.Meals.MealComponent", b =>
                 {
                     b.HasOne("FamilyOrganizer.Domain.Meals.Meal", null)
@@ -988,6 +1071,15 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.Pet", b =>
+                {
+                    b.HasOne("FamilyOrganizer.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FamilyOrganizer.Domain.Recipes.RecipeIngredient", b =>

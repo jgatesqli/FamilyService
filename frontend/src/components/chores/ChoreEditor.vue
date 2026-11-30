@@ -18,6 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'saved'])
 
 const session = useSession()
+const COIN_PRESETS = [0, 1, 5, 10, 25]
 const form = reactive({})
 const repeat = reactive({})
 const templates = ref([])
@@ -40,6 +41,7 @@ function reset() {
     assigneeUserId: c?.assigneeUserId || props.defaultAssigneeId || session.user?.id || session.members[0]?.id || null,
     dueDate: c ? c.dueDate || '' : isoDay(0),
     dueTime: c?.dueTime ? c.dueTime.slice(0, 5) : '',
+    coins: c?.coins ?? 0,
   })
   const r = props.mode === 'series' && c?.repeat ? c.repeat : null
   Object.assign(repeat, {
@@ -81,6 +83,7 @@ function applyTemplate() {
   if (!t) return
   form.title = t.title
   form.description = t.description || ''
+  form.coins = t.coins ?? 0
 }
 
 function toggleDay(code) {
@@ -117,6 +120,7 @@ async function save() {
     assigneeUserId: form.assigneeUserId,
     dueDate: form.dueDate || null,
     dueTime: form.dueTime ? `${form.dueTime}:00` : null,
+    coins: Math.max(0, Math.round(Number(form.coins) || 0)),
     repeat:
       showRepeat.value && repeat.frequency !== 'none'
         ? {
@@ -137,7 +141,7 @@ async function save() {
 
     if (saveAsTemplate.value) {
       try {
-        await choresApi.createTemplate({ title: body.title, description: body.description })
+        await choresApi.createTemplate({ title: body.title, description: body.description, coins: body.coins })
       } catch {
         /* the chore itself was saved; a failed template is not worth an error */
       }
@@ -204,6 +208,24 @@ async function save() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="ce-coins"><i class="fa-solid fa-coins text-warning me-1" />Coin reward</label>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <input id="ce-coins" v-model.number="form.coins" type="number" min="0" max="1000" step="1" class="form-control" style="width: 110px" />
+          <button
+            v-for="n in COIN_PRESETS"
+            :key="n"
+            type="button"
+            class="btn btn-sm"
+            :class="form.coins === n ? 'btn-warning' : 'btn-outline-secondary'"
+            @click="form.coins = n"
+          >
+            {{ n || 'None' }}
+          </button>
+        </div>
+        <div class="form-text">Earned when a parent checks the chore off.</div>
       </div>
 
       <fieldset v-if="showRepeat" class="border rounded-3 p-3 mb-3">
