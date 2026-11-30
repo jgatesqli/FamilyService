@@ -184,7 +184,8 @@ function eventColor(e) {
 .dash-grid {
   display: grid;
   gap: 0 1rem;
-  grid-template-columns: 1fr;
+  /* minmax(0, …) lets wide content (e.g. the hourly weather strip) scroll instead of widening the page on phones. */
+  grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 992px) {
   .dash-grid {

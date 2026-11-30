@@ -27,4 +27,7 @@ function applyTheme() {
 }
 applyTheme()
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+// Mount after the first navigation resolves: until then the route has no meta, so the full layout
+// (top bar, weather, ...) would render and fire requests that pop up a login prompt over /login.
+const app = createApp(App).use(createPinia()).use(router)
+router.isReady().then(() => app.mount('#app'))

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { weatherApi } from '@/api/weather'
 import { useRealtime } from '@/composables/useRealtime'
+import { useSession } from '@/stores/session'
 
 const POLL_MS = 10 * 60 * 1000
 
@@ -32,6 +33,8 @@ export const useWeatherStore = defineStore('weather', {
   actions: {
     load() {
       if (this._promise) return this._promise
+      // The poll keeps running after logout; don't let it pop up a login prompt over the login page.
+      if (!useSession().canRead) return Promise.resolve()
       this._promise = weatherApi
         .get()
         .then((data) => {
