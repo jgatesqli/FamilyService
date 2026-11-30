@@ -18,6 +18,21 @@ public class Pet : Entity
     public DateTime LastFedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime LastWateredAtUtc { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Total XP from care; the level is worked out from it (see PetRules.Level).</summary>
+    public int Xp { get; set; }
+
+    /// <summary>The household date the pet last had special food (once a day).</summary>
+    public DateOnly? LastSpecialFoodOn { get; set; }
+
+    /// <summary>The household date <see cref="PlaysToday"/> applies to.</summary>
+    public DateOnly? PlaysOn { get; set; }
+
+    /// <summary>Plays that earned XP on <see cref="PlaysOn"/>.</summary>
+    public int PlaysToday { get; set; }
+
+    /// <summary>When the pet last earned XP from a play; the next one has to wait PetCatalog.PlayGap.</summary>
+    public DateTime? LastPlayAtUtc { get; set; }
+
     /// <summary>The household date <see cref="PoopsScooped"/> applies to; poops reset every day.</summary>
     public DateOnly? PoopsScoopedOn { get; set; }
 

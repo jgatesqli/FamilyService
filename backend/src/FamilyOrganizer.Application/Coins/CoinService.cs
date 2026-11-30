@@ -108,18 +108,25 @@ public class CoinService(IAppDbContext db, ICurrentUser currentUser, IAuditLog a
         return true;
     }
 
-    /// <summary>Takes coins for a store purchase, or fails if the member can't afford it. The caller saves.</summary>
-    public async Task SpendAsync(User user, int price, string reason, CancellationToken ct)
+    /// <summary>
+    /// Takes coins for a store purchase, or fails if the member can't afford it. The actor is who made the purchase
+    /// when it isn't the payer (a parent buying food for a kid's pet). The caller saves.
+    /// </summary>
+    public async Task SpendAsync(User user, int price, string reason, CancellationToken ct, User? actor = null)
     {
         var balance = await BalanceAsync(user.Id, ct);
-        if (balance < price) throw new ValidationException($"Not enough coins: that costs {price:N0} and you have {balance:N0}.");
+        if (balance < price)
+        {
+            var who = actor is null || actor.Id == user.Id ? "you have" : $"{user.Name} has";
+            throw new ValidationException($"Not enough coins: that costs {price:N0} and {who} {balance:N0}.");
+        }
         db.Set<CoinTransaction>().Add(new CoinTransaction
         {
             UserId = user.Id,
             Amount = -price,
             Kind = CoinTransactionKind.Purchase,
             Reason = reason,
-            ActorUserId = user.Id,
+            ActorUserId = (actor ?? user).Id,
         });
     }
 

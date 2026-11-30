@@ -31,17 +31,21 @@ public class PetRulesTests
     }
 
     [Fact]
-    public void Pets_poop_three_to_five_times_a_day_between_7am_and_9pm_the_same_way_every_time()
+    public void Pets_poop_once_a_day_between_7am_and_9pm_at_their_own_time_and_spot()
     {
         var pet = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var spots = new HashSet<(TimeOnly, int)>();
         for (var day = 0; day < 60; day++)
         {
-            var times = PetRules.PoopTimes(pet, Today.AddDays(day));
-            Assert.InRange(times.Count, 3, 5);
-            Assert.All(times, t => Assert.InRange(t, new TimeOnly(7, 0), new TimeOnly(21, 0)));
-            Assert.Equal(times.Order(), times);
-            Assert.Equal(times, PetRules.PoopTimes(pet, Today.AddDays(day)));
+            var poop = PetRules.Poop(pet, Today.AddDays(day));
+            Assert.InRange(poop.Time, new TimeOnly(7, 0), new TimeOnly(21, 0));
+            Assert.InRange(poop.X, 8, 92);
+            Assert.Equal(poop, PetRules.Poop(pet, Today.AddDays(day)));
+            Assert.NotEqual(poop, PetRules.Poop(other, Today.AddDays(day)));
+            spots.Add(poop);
         }
+        Assert.True(spots.Count > 50, "A pet's poop should move around from day to day.");
     }
 
     [Fact]
@@ -55,5 +59,38 @@ public class PetRulesTests
         Assert.Equal([1], PetRules.VisiblePoops(times, now, adopted: Today.ToDateTime(new TimeOnly(10, 0)), scoopedMask: 0));
         Assert.Equal(Today.ToDateTime(new TimeOnly(16, 0)), PetRules.NextPoop(times, now, adopted: Today.ToDateTime(new TimeOnly(6, 0))));
         Assert.Null(PetRules.NextPoop(times, Today.ToDateTime(new TimeOnly(17, 0)), adopted: Today.ToDateTime(new TimeOnly(6, 0))));
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 8)]
+    [InlineData(10, 216)]
+    [InlineData(25, 940)]
+    [InlineData(50, 2744)]
+    [InlineData(100, 7880)]
+    public void Level_curve_matches_the_design(int level, int xp) => Assert.Equal(xp, PetRules.XpForLevel(level));
+
+    [Fact]
+    public void Level_comes_from_total_xp_and_stops_at_100()
+    {
+        Assert.Equal(new PetLevel(1, 0, 8), PetRules.Level(0));
+        Assert.Equal(new PetLevel(1, 0, 8), PetRules.Level(7));
+        Assert.Equal(new PetLevel(2, 8, 22), PetRules.Level(8));
+        Assert.Equal(new PetLevel(10, 216, 252), PetRules.Level(240));
+        Assert.Equal(new PetLevel(100, 7880, null), PetRules.Level(7880));
+        Assert.Equal(new PetLevel(100, 7880, null), PetRules.Level(50_000));
+    }
+
+    [Fact]
+    public void Plays_earn_xp_three_times_a_day_an_hour_apart()
+    {
+        var now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal((0, now), PetRules.Plays(Today, null, 0, null, now));
+        // Yesterday's plays don't count, and yesterday's last play long ago doesn't hold anything up.
+        Assert.Equal((0, now), PetRules.Plays(Today, Today.AddDays(-1), 3, now.AddHours(-20), now));
+        Assert.Equal((1, now.AddMinutes(30)), PetRules.Plays(Today, Today, 1, now.AddMinutes(-30), now));
+        Assert.Equal((2, now), PetRules.Plays(Today, Today, 2, now.AddHours(-1), now));
+        Assert.Equal((3, (DateTime?)null), PetRules.Plays(Today, Today, 3, now.AddHours(-5), now));
     }
 }

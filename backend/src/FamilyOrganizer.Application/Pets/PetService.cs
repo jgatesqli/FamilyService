@@ -20,14 +20,38 @@ public record PetDto(
     PetMood Mood,
     bool CanCare,
     IReadOnlyList<int> Poops,
-    DateTime? NextPoopAtUtc);
+    DateTime? NextPoopAtUtc,
+    int PoopX,
+    int Xp,
+    int Level,
+    int LevelXp,
+    int? NextLevelXp,
+    bool HadSpecialFood,
+    int PlaysToday,
+    DateTime? NextPlayXpAtUtc);
 
-/// <summary>The family's pets plus the store prices (so the client never shows a price the server won't charge).</summary>
-public record PetsDto(IReadOnlyList<PetDto> Pets, IReadOnlyDictionary<string, int> Prices, int FoodPrice, int WaterPrice);
+/// <summary>The family's pets plus the store prices and care rules (so the client never shows a price the server won't charge).</summary>
+public record PetsDto(
+    IReadOnlyList<PetDto> Pets,
+    IReadOnlyDictionary<string, int> Prices,
+    int FoodPrice,
+    int SpecialFoodPrice,
+    int WaterPrice,
+    int SpecialFoodXp,
+    int WaterXp,
+    int PlayXp,
+    int ScoopXp,
+    int PlaysPerDay);
 
 public record AdoptPetRequest(string Species, string Name, string? Skin = null);
 
-/// <summary>Adopting pets with coins, and feeding and watering them.</summary>
+/// <summary>"basic" (free, just fills the pet up) or "special" (costs coins and gives XP).</summary>
+public record FeedPetRequest(string? Kind);
+
+/// <summary>What a care action did: the pet afterwards and the XP it earned (0 for a play past today's limit).</summary>
+public record PetCareResultDto(PetDto Pet, int XpGained);
+
+/// <summary>Adopting pets with coins, and feeding, watering and playing with them.</summary>
 [Service]
 public class PetService(
     IAppDbContext db,
@@ -50,7 +74,13 @@ public class PetService(
             pets.Select(p => ToDto(p, user)).ToList(),
             PetCatalog.Species.ToDictionary(s => s.Key, s => s.Value.Price),
             PetCatalog.FoodPrice,
-            PetCatalog.WaterPrice);
+            PetCatalog.SpecialFoodPrice,
+            PetCatalog.WaterPrice,
+            PetCatalog.SpecialFoodXp,
+            PetCatalog.WaterXp,
+            PetCatalog.PlayXp,
+            PetCatalog.ScoopXp,
+            PetCatalog.PlaysPerDay);
     }
 
     /// <summary>Buys a pet for the logged-in member, who must not already have one.</summary>
@@ -77,12 +107,63 @@ public class PetService(
         return ToDto(pet, user);
     }
 
-    public Task<PetDto> FeedAsync(Guid id, CancellationToken ct) => CareAsync(id, water: false, ct);
+    /// <summary>
+    /// Basic food is free and only fills a hungry pet. Special food costs coins and gives XP once a day, whether or
+    /// not the pet already ate. The pet's owner pays, even when a parent does the feeding.
+    /// </summary>
+    public async Task<PetCareResultDto> FeedAsync(Guid id, FeedPetRequest? request, CancellationToken ct)
+    {
+        var special = (request?.Kind?.Trim().ToLowerInvariant() ?? "basic") switch
+        {
+            "basic" => false,
+            "special" => true,
+            _ => throw new ValidationException("Choose basic or special food."),
+        };
+        var (user, pet) = await LoadForCareAsync(id, ct);
+        var today = clock.Today;
+        if (special)
+        {
+            if (pet.LastSpecialFoodOn == today) throw new ConflictException($"{pet.Name} already had special food today.");
+            await SpendAsync(user, pet, PetCatalog.SpecialFoodPrice, $"Special food for {pet.Name}", ct);
+            pet.LastSpecialFoodOn = today;
+        }
+        else
+        {
+            if (!CareOf(pet).Hungry) throw new ConflictException($"{pet.Name} already had food today.");
+            await SpendAsync(user, pet, PetCatalog.FoodPrice, $"Food for {pet.Name}", ct);
+        }
+        pet.LastFedAtUtc = clock.UtcNow;
+        var xp = special ? PetCatalog.SpecialFoodXp : 0;
+        return await SaveCareAsync(user, pet, xp, ct);
+    }
 
-    public Task<PetDto> WaterAsync(Guid id, CancellationToken ct) => CareAsync(id, water: true, ct);
+    /// <summary>Water once a day; it gives XP.</summary>
+    public async Task<PetCareResultDto> WaterAsync(Guid id, CancellationToken ct)
+    {
+        var (user, pet) = await LoadForCareAsync(id, ct);
+        if (!CareOf(pet).Thirsty) throw new ConflictException($"{pet.Name} already had water today.");
+        await SpendAsync(user, pet, PetCatalog.WaterPrice, $"Water for {pet.Name}", ct);
+        pet.LastWateredAtUtc = clock.UtcNow;
+        return await SaveCareAsync(user, pet, PetCatalog.WaterXp, ct);
+    }
 
-    /// <summary>Cleans up one of today's poops; whoever scoops it (the owner or a parent) earns the coins.</summary>
-    public async Task<PetDto> ScoopAsync(Guid id, int index, CancellationToken ct)
+    /// <summary>
+    /// Playing always works (the pet does a trick), but only a few plays a day earn XP, an hour apart, so tapping
+    /// over and over gives nothing extra.
+    /// </summary>
+    public async Task<PetCareResultDto> PlayAsync(Guid id, CancellationToken ct)
+    {
+        var (user, pet) = await LoadForCareAsync(id, ct);
+        var now = clock.UtcNow;
+        var (used, nextXpAt) = PetRules.Plays(clock.Today, pet.PlaysOn, pet.PlaysToday, pet.LastPlayAtUtc, now);
+        if (nextXpAt is not { } next || next > now) return new PetCareResultDto(ToDto(pet, user), 0);
+
+        (pet.PlaysOn, pet.PlaysToday, pet.LastPlayAtUtc) = (clock.Today, used + 1, now);
+        return await SaveCareAsync(user, pet, PetCatalog.PlayXp, ct);
+    }
+
+    /// <summary>Cleans up today's poop; whoever scoops it (the owner or a parent) earns the coins, and the pet gets XP.</summary>
+    public async Task<PetCareResultDto> ScoopAsync(Guid id, int index, CancellationToken ct)
     {
         var user = await currentUser.RequireUserAsync(ct);
         var pet = await db.Set<Pet>().FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Pet not found.");
@@ -93,28 +174,31 @@ public class PetService(
         if (pet.PoopsScoopedOn != today) (pet.PoopsScoopedOn, pet.PoopsScooped) = (today, 0);
         pet.PoopsScooped |= 1 << index;
         coins.EarnForPetCare(user, PetCatalog.PoopReward, $"Cleaned up after {pet.Name}");
-        await db.SaveChangesAsync(ct);
-        await notifier.NotifyAsync(ChangeTopics.Pets, ChangeTopics.Coins);
-        return ToDto(pet, user);
+        return await SaveCareAsync(user, pet, PetCatalog.ScoopXp, ct);
     }
 
-    /// <summary>The owner (or a parent) buys today's food or water. Whoever does it pays.</summary>
-    private async Task<PetDto> CareAsync(Guid id, bool water, CancellationToken ct)
+    private async Task<(User User, Pet Pet)> LoadForCareAsync(Guid id, CancellationToken ct)
     {
         var user = await currentUser.RequireUserAsync(ct);
         var pet = await db.Set<Pet>().FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Pet not found.");
         if (!CanCare(user, pet)) throw new ForbiddenException("Only the owner or a parent can take care of this pet.");
+        return (user, pet);
+    }
 
-        var care = CareOf(pet);
-        if (water ? !care.Thirsty : !care.Hungry)
-            throw new ConflictException($"{pet.Name} already had {(water ? "water" : "food")} today.");
+    /// <summary>The pet's owner pays for its care, whoever does it. Free care (basic food, water) doesn't clutter the coin history.</summary>
+    private async Task SpendAsync(User user, Pet pet, int price, string reason, CancellationToken ct)
+    {
+        if (price <= 0) return;
+        var owner = user.Id == pet.OwnerUserId ? user : await db.Set<User>().FirstAsync(u => u.Id == pet.OwnerUserId, ct);
+        await coins.SpendAsync(owner, price, reason, ct, actor: user);
+    }
 
-        await coins.SpendAsync(user, water ? PetCatalog.WaterPrice : PetCatalog.FoodPrice, $"{(water ? "Water" : "Food")} for {pet.Name}", ct);
-        if (water) pet.LastWateredAtUtc = clock.UtcNow;
-        else pet.LastFedAtUtc = clock.UtcNow;
+    private async Task<PetCareResultDto> SaveCareAsync(User user, Pet pet, int xp, CancellationToken ct)
+    {
+        pet.Xp += xp;
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Pets, ChangeTopics.Coins);
-        return ToDto(pet, user);
+        return new PetCareResultDto(ToDto(pet, user), xp);
     }
 
     private static bool CanCare(User? user, Pet pet) => user is not null && (user.Id == pet.OwnerUserId || user.IsParent);
@@ -124,23 +208,27 @@ public class PetService(
         DateOnly.FromDateTime(clock.ToLocal(p.LastFedAtUtc)),
         DateOnly.FromDateTime(clock.ToLocal(p.LastWateredAtUtc)));
 
-    private (IReadOnlyList<int> Visible, DateTime? NextUtc) Poops(Pet p)
+    private (IReadOnlyList<int> Visible, DateTime? NextUtc, int X) Poops(Pet p)
     {
         var now = clock.Now;
         var adopted = clock.ToLocal(p.AdoptedAtUtc);
-        var times = PetRules.PoopTimes(p.Id, clock.Today);
+        var poop = PetRules.Poop(p.Id, clock.Today);
+        TimeOnly[] times = [poop.Time];
         var scooped = p.PoopsScoopedOn == clock.Today ? p.PoopsScooped : 0;
         var next = PetRules.NextPoop(times, now, adopted);
-        return (PetRules.VisiblePoops(times, now, adopted, scooped), next is { } n ? clock.ToUtc(n) : null);
+        return (PetRules.VisiblePoops(times, now, adopted, scooped), next is { } n ? clock.ToUtc(n) : null, poop.X);
     }
 
     private PetDto ToDto(Pet p, User? user)
     {
         var care = CareOf(p);
         var poops = Poops(p);
+        var level = PetRules.Level(p.Xp);
+        var plays = PetRules.Plays(clock.Today, p.PlaysOn, p.PlaysToday, p.LastPlayAtUtc, clock.UtcNow);
         // A family display with nobody logged in shows the buttons; tapping one asks who you are.
         var canCare = CanCare(user, p) || (user is null && currentUser.IsDisplayDevice);
         return new PetDto(p.Id, p.OwnerUserId, p.Species, p.Skin, p.Name, p.AdoptedAtUtc, p.LastFedAtUtc, p.LastWateredAtUtc,
-            care.Hungry, care.Thirsty, care.Mood, canCare, poops.Visible, poops.NextUtc);
+            care.Hungry, care.Thirsty, care.Mood, canCare, poops.Visible, poops.NextUtc, poops.X,
+            p.Xp, level.Level, level.LevelXp, level.NextLevelXp, p.LastSpecialFoodOn == clock.Today, plays.Used, plays.NextXpAtUtc);
     }
 }

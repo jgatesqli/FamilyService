@@ -571,6 +571,12 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("LastFedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastPlayAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("LastSpecialFoodOn")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("LastWateredAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -581,6 +587,12 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PlaysOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PlaysToday")
+                        .HasColumnType("integer");
 
                     b.Property<int>("PoopsScooped")
                         .HasColumnType("integer");
@@ -597,6 +609,9 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

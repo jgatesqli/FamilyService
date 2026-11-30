@@ -14,11 +14,14 @@ public class PetsController(PetService pets) : ControllerBase
     public Task<PetDto> Adopt(AdoptPetRequest request, CancellationToken ct) => pets.AdoptAsync(request, ct);
 
     [HttpPost("{id:guid}/feed")]
-    public Task<PetDto> Feed(Guid id, CancellationToken ct) => pets.FeedAsync(id, ct);
+    public Task<PetCareResultDto> Feed(Guid id, FeedPetRequest? request, CancellationToken ct) => pets.FeedAsync(id, request, ct);
 
     [HttpPost("{id:guid}/water")]
-    public Task<PetDto> Water(Guid id, CancellationToken ct) => pets.WaterAsync(id, ct);
+    public Task<PetCareResultDto> Water(Guid id, CancellationToken ct) => pets.WaterAsync(id, ct);
+
+    [HttpPost("{id:guid}/play")]
+    public Task<PetCareResultDto> Play(Guid id, CancellationToken ct) => pets.PlayAsync(id, ct);
 
     [HttpPost("{id:guid}/poops/{index:int}/scoop")]
-    public Task<PetDto> Scoop(Guid id, int index, CancellationToken ct) => pets.ScoopAsync(id, index, ct);
+    public Task<PetCareResultDto> Scoop(Guid id, int index, CancellationToken ct) => pets.ScoopAsync(id, index, ct);
 }

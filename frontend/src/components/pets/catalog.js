@@ -15,62 +15,74 @@ export const PETS = [
   { species: 'snake', name: 'Snake', blurb: 'Slithery and sweet. Says hsss when it is happy to see you.' },
 ]
 
-// Tricks a pet learns as it levels up. id is the PetSprite trick animation; level is when it unlocks.
+// Tricks a pet learns as it levels up (1-100). id is the PetSprite trick animation; level is when it unlocks.
+// Levels 50, 75 and 100 are free for new tricks later.
 export const TRICKS = {
   cat: [
     { id: 'speak', name: 'Meow', level: 1 },
-    { id: 'pounce', name: 'Pounce', level: 3 },
-    { id: 'chase', name: 'Chase tail', level: 6 },
+    { id: 'pounce', name: 'Pounce', level: 10 },
+    { id: 'chase', name: 'Chase tail', level: 25 },
   ],
   dog: [
     { id: 'sit', name: 'Sit up', level: 1 },
-    { id: 'speak', name: 'Speak', level: 2 },
-    { id: 'rollover', name: 'Roll over', level: 5 },
+    { id: 'speak', name: 'Speak', level: 10 },
+    { id: 'rollover', name: 'Roll over', level: 25 },
   ],
   monkey: [
     { id: 'speak', name: 'Ooh-ooh', level: 1 },
-    { id: 'cartwheel', name: 'Cartwheel', level: 3 },
-    { id: 'backflip', name: 'Backflip', level: 6 },
+    { id: 'cartwheel', name: 'Cartwheel', level: 10 },
+    { id: 'backflip', name: 'Backflip', level: 25 },
   ],
   fuzzling: [
     { id: 'bounce', name: 'Super bounce', level: 1 },
-    { id: 'twirl', name: 'Twirl', level: 3 },
-    { id: 'sparkle', name: 'Sparkle', level: 6 },
+    { id: 'twirl', name: 'Twirl', level: 10 },
+    { id: 'sparkle', name: 'Sparkle', level: 25 },
   ],
   dragon: [
     { id: 'speak', name: 'Roar', level: 1 },
-    { id: 'fly', name: 'Fly', level: 3 },
-    { id: 'fire', name: 'Breathe fire', level: 6 },
+    { id: 'fly', name: 'Fly', level: 10 },
+    { id: 'fire', name: 'Breathe fire', level: 25 },
   ],
   truck: [
     { id: 'speak', name: 'Honk', level: 1 },
-    { id: 'wheelie', name: 'Wheelie', level: 3 },
-    { id: 'jump', name: 'Big air', level: 6 },
+    { id: 'wheelie', name: 'Wheelie', level: 10 },
+    { id: 'jump', name: 'Big air', level: 25 },
   ],
   frog: [
     { id: 'speak', name: 'Ribbit', level: 1 },
-    { id: 'tongue', name: 'Catch a fly', level: 3 },
-    { id: 'bounce', name: 'Big leap', level: 6 },
+    { id: 'tongue', name: 'Catch a fly', level: 10 },
+    { id: 'bounce', name: 'Big leap', level: 25 },
   ],
   spider: [
     { id: 'speak', name: 'Say hi', level: 1 },
-    { id: 'twirl', name: 'Dance', level: 3 },
-    { id: 'dangle', name: 'Web swing', level: 6 },
+    { id: 'twirl', name: 'Dance', level: 10 },
+    { id: 'dangle', name: 'Web swing', level: 25 },
   ],
   snake: [
     { id: 'speak', name: 'Hiss', level: 1 },
-    { id: 'sit', name: 'Rear up', level: 3 },
-    { id: 'twirl', name: 'Spin', level: 6 },
+    { id: 'sit', name: 'Rear up', level: 10 },
+    { id: 'twirl', name: 'Spin', level: 25 },
   ],
+}
+
+/** The tricks a pet knows at a level (all of them when there's no level, e.g. in the store). */
+export function tricksAt(species, level) {
+  return (TRICKS[species] || []).filter((t) => level == null || t.level <= level)
+}
+
+/** Pets grow as they level up: 85% of full size at level 1, 120% at level 100. */
+export function growthScale(level) {
+  return level == null ? 1 : 0.85 + (0.35 * (Math.min(Math.max(level, 1), 100) - 1)) / 99
 }
 
 // How long one trick animation runs (matches PetSprite's 2s trick keyframes).
 export const TRICK_MS = 2000
 
-// effect: what the item does once pets have stats (happiness, hunger, thirst).
+// effect: what the item does. Food and water are given on the My Pet page; treats and toys are coming soon.
 export const SUPPLIES = [
   { id: 'food', group: 'Food & water', icon: 'fa-bowl-food', name: 'Pet food', effect: 'Fills up hunger for the day.' },
-  { id: 'water', group: 'Food & water', icon: 'fa-droplet', name: 'Fresh water', effect: 'Fills up thirst for the day.' },
+  { id: 'special', group: 'Food & water', icon: 'fa-drumstick-bite', name: 'Special food', effect: 'A tasty meal that also gives XP. Once a day.' },
+  { id: 'water', group: 'Food & water', icon: 'fa-droplet', name: 'Fresh water', effect: 'Fills up thirst for the day and gives XP.' },
   { group: 'Treats', icon: 'fa-fish', name: 'Fish snack', price: 10, effect: 'Extra happy for a while. Cats love it.', species: 'cat' },
   { group: 'Treats', icon: 'fa-bone', name: 'Chew bone', price: 10, effect: 'Extra happy for a while. Dogs love it.', species: 'dog' },
   { group: 'Treats', icon: 'fa-lemon', name: 'Banana bunch', price: 10, effect: 'Extra happy for a while. Monkeys love it.', species: 'monkey' },

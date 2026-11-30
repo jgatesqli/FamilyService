@@ -45,6 +45,7 @@ const balance = computed(() => (session.user ? coins.balanceOf(session.user.id) 
 
 function supplyPrice(s) {
   if (s.id === 'food') return pets.foodPrice
+  if (s.id === 'special') return pets.specialFoodPrice
   if (s.id === 'water') return pets.waterPrice
   return s.price
 }
@@ -170,7 +171,8 @@ const supplyGroups = computed(() => {
                   </div>
                   <div class="small text-body-secondary">{{ s.effect }}</div>
                 </div>
-                <span class="price text-nowrap"><i class="fa-solid fa-coins me-1" />{{ supplyPrice(s) }}</span>
+                <span v-if="supplyPrice(s) === 0" class="price text-nowrap">Free</span>
+                <span v-else class="price text-nowrap"><i class="fa-solid fa-coins me-1" />{{ supplyPrice(s) }}</span>
               </li>
             </ul>
           </div>

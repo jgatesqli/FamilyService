@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PetSprite from './PetSprite.vue'
-import { TRICKS, TRICK_MS } from './catalog'
+import { TRICK_MS, growthScale, tricksAt } from './catalog'
 
 // A strip of grass the pets wander back and forth on: they walk a while, stop to look around,
 // sometimes turn back or show off a trick, and do a trick (with hearts) when tapped.
-// pets: [{ key, species, skin?, name?, mood?, hungry?, thirsty? }]; a name shows a tag with how the pet is doing.
+// pets: [{ key, species, skin?, name?, level?, mood?, hungry?, thirsty? }]; a name shows a tag with how the pet is doing.
+// A level makes the pet bigger as it grows and limits it to the tricks it has learned.
 const props = defineProps({
   pets: { type: Array, required: true },
   mood: { type: String, default: 'happy' },
@@ -18,6 +19,8 @@ const props = defineProps({
 
 const info = computed(() => new Map(props.pets.map((p) => [p.key, p])))
 const moodOf = (pet) => info.value.get(pet.key)?.mood || props.mood
+const levelOf = (pet) => info.value.get(pet.key)?.level
+const sizeOf = (pet) => Math.round(petSize.value * growthScale(levelOf(pet)))
 
 // Walking speed in px per second (sad pets go at half speed).
 const SPEED = { cat: 55, dog: 70, monkey: 60, fuzzling: 45, dragon: 50, truck: 85, frog: 50, spider: 65, snake: 40 }
@@ -66,8 +69,8 @@ function newWalker(p, x) {
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.1)
   last = now
-  const max = Math.max(width - petSize.value, 0)
   for (const pet of walkers.value) {
+    const max = Math.max(width - sizeOf(pet), 0)
     const slow = moodOf(pet) === 'sad' ? 0.5 : 1
     if (now >= pet.until) {
       if (pet.walking) {
@@ -93,16 +96,16 @@ function tick(now) {
 }
 
 function doTrick(pet) {
-  const tricks = TRICKS[pet.species]
-  if (!tricks?.length || pet.trick) return
+  const tricks = tricksAt(pet.species, levelOf(pet))
+  if (!tricks.length || pet.trick) return
   pet.trick = tricks[Math.floor(Math.random() * tricks.length)].id
   pet.trickCount++
   pet.until = Math.max(pet.until, performance.now() + TRICK_MS + 300)
   setTimeout(() => (pet.trick = null), TRICK_MS)
 }
 
-function pat(pet) {
-  if (!props.interactive) return
+function pat(pet, force = false) {
+  if (!props.interactive && !force) return
   pet.walking = false
   pet.until = performance.now() + 1800
   doTrick(pet)
@@ -110,6 +113,16 @@ function pat(pet) {
   pet.hearts.push(id)
   setTimeout(() => (pet.hearts = pet.hearts.filter((h) => h !== id)), 1200)
 }
+
+/** Makes one pet stop and do a trick with hearts (the Play button). */
+function perform(key) {
+  const pet = walkers.value.find((w) => w.key === key)
+  if (pet) {
+    pet.trick = null
+    pat(pet, true)
+  }
+}
+defineExpose({ perform })
 
 onMounted(() => {
   sync()
@@ -153,7 +166,7 @@ watch(() => props.pets.map((p) => `${p.key}:${p.species}`).join(), sync)
         :trick="pet.trick"
         :flip="pet.dir < 0"
         :mood="moodOf(pet)"
-        :size="petSize"
+        :size="sizeOf(pet)"
       />
       <i v-for="h in pet.hearts" :key="h" class="fa-solid fa-heart heart" />
     </div>
