@@ -87,3 +87,10 @@ function clear() {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* The theme draws action list items in a muted gray that's hard to read; use full-strength text. */
+.list-group-item-action {
+  color: var(--bs-emphasis-color);
+}
+</style>

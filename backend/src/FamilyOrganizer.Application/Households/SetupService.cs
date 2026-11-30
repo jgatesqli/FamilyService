@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyOrganizer.Application.Households;
 
-public record SetupMemberRequest(string Name, string Color, string? Avatar, string Pin, bool IsParent);
+/// <summary>Another family member. IsAdmin (with Username + Password) makes them a second administrator, e.g. a spouse.</summary>
+public record SetupMemberRequest(string Name, string Color, string? Avatar, string Pin, bool IsParent, bool IsAdmin = false, string? Username = null, string? Password = null);
 
 public record SetupRequest(HouseholdDto Household, CreateUserRequest Admin, IReadOnlyList<SetupMemberRequest>? Members);
 
@@ -34,10 +35,15 @@ public class SetupService(IAppDbContext db, UserService users, HouseholdCache ca
         var admin = await users.BuildUserAsync(request.Admin with { IsAdmin = true, IsParent = true }, ct);
         db.Set<User>().Add(admin);
 
+        // Usernames are only checked against the database, which is still empty; catch duplicates within this request.
+        var usernames = new HashSet<string> { admin.Username! };
         var order = 1;
         foreach (var m in request.Members ?? [])
         {
-            var member = await users.BuildUserAsync(new CreateUserRequest(m.Name, m.Color, m.Avatar, m.Pin, m.IsParent, false, null, null), ct);
+            var member = await users.BuildUserAsync(
+                new CreateUserRequest(m.Name, m.Color, m.Avatar, m.Pin, m.IsParent, m.IsAdmin, m.IsAdmin ? m.Username : null, m.IsAdmin ? m.Password : null), ct);
+            if (member.Username is { } username && !usernames.Add(username))
+                throw new ConflictException($"The username \"{username}\" is used more than once. Each administrator needs their own.");
             member.SortOrder = order++;
             db.Set<User>().Add(member);
         }
