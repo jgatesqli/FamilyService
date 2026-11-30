@@ -10,28 +10,40 @@ public class PetRulesTests
     public void Fed_and_watered_today_is_happy_and_content()
     {
         var care = PetRules.Care(Today, Today, Today);
-        Assert.Equal(new PetCare(false, false, PetMood.Happy), care);
+        Assert.Equal(new PetCare(false, false, PetMood.Happy, 0), care);
     }
 
     [Fact]
     public void Cared_for_yesterday_is_still_happy_but_wants_todays_food_and_water()
     {
         var care = PetRules.Care(Today, Today.AddDays(-1), Today.AddDays(-1));
-        Assert.Equal(new PetCare(true, true, PetMood.Happy), care);
+        Assert.Equal(new PetCare(true, true, PetMood.Happy, 1), care);
     }
 
     [Theory]
-    [InlineData(-2, 0)]
-    [InlineData(0, -2)]
-    [InlineData(-5, -5)]
-    public void Missing_a_whole_day_of_food_or_water_makes_a_pet_sad(int fedDaysAgo, int wateredDaysAgo)
+    [InlineData(-2, 0, PetMood.Sad)]
+    [InlineData(0, -2, PetMood.Sad)]
+    [InlineData(-3, -1, PetMood.VerySad)]
+    [InlineData(-5, -5, PetMood.VerySad)]
+    public void Missing_whole_days_of_food_or_water_makes_a_pet_sad_then_very_sad(int fedDaysAgo, int wateredDaysAgo, PetMood mood)
     {
         var care = PetRules.Care(Today, Today.AddDays(fedDaysAgo), Today.AddDays(wateredDaysAgo));
-        Assert.Equal(PetMood.Sad, care.Mood);
+        Assert.Equal(mood, care.Mood);
+    }
+
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    [InlineData(9, true)]
+    public void A_pet_runs_away_after_four_days_without_food_or_water(int daysAgo, bool runsAway)
+    {
+        var care = PetRules.Care(Today, Today.AddDays(-daysAgo), Today);
+        Assert.Equal(daysAgo, care.DaysNeglected);
+        Assert.Equal(runsAway, PetRules.RunsAway(care));
     }
 
     [Fact]
-    public void Pets_poop_once_a_day_between_7am_and_9pm_at_their_own_time_and_spot()
+    public void Pets_poop_once_a_day_between_7am_and_11am_at_their_own_time_and_spot()
     {
         var pet = Guid.NewGuid();
         var other = Guid.NewGuid();
@@ -39,26 +51,13 @@ public class PetRulesTests
         for (var day = 0; day < 60; day++)
         {
             var poop = PetRules.Poop(pet, Today.AddDays(day));
-            Assert.InRange(poop.Time, new TimeOnly(7, 0), new TimeOnly(21, 0));
+            Assert.InRange(poop.Time, new TimeOnly(7, 0), new TimeOnly(11, 0));
             Assert.InRange(poop.X, 8, 92);
             Assert.Equal(poop, PetRules.Poop(pet, Today.AddDays(day)));
             Assert.NotEqual(poop, PetRules.Poop(other, Today.AddDays(day)));
             spots.Add(poop);
         }
         Assert.True(spots.Count > 50, "A pet's poop should move around from day to day.");
-    }
-
-    [Fact]
-    public void Only_poops_that_have_happened_since_adoption_and_are_not_scooped_are_visible()
-    {
-        TimeOnly[] times = [new(8, 0), new(12, 0), new(16, 0)];
-        var now = Today.ToDateTime(new TimeOnly(13, 0));
-
-        Assert.Equal([0, 1], PetRules.VisiblePoops(times, now, adopted: Today.ToDateTime(new TimeOnly(6, 0)), scoopedMask: 0));
-        Assert.Equal([1], PetRules.VisiblePoops(times, now, adopted: Today.ToDateTime(new TimeOnly(6, 0)), scoopedMask: 0b001));
-        Assert.Equal([1], PetRules.VisiblePoops(times, now, adopted: Today.ToDateTime(new TimeOnly(10, 0)), scoopedMask: 0));
-        Assert.Equal(Today.ToDateTime(new TimeOnly(16, 0)), PetRules.NextPoop(times, now, adopted: Today.ToDateTime(new TimeOnly(6, 0))));
-        Assert.Null(PetRules.NextPoop(times, Today.ToDateTime(new TimeOnly(17, 0)), adopted: Today.ToDateTime(new TimeOnly(6, 0))));
     }
 
     [Theory]

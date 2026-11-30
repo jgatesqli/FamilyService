@@ -568,6 +568,9 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("AdoptedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("HabitatId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("LastFedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -594,11 +597,8 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.Property<int>("PlaysToday")
                         .HasColumnType("integer");
 
-                    b.Property<int>("PoopsScooped")
-                        .HasColumnType("integer");
-
-                    b.Property<DateOnly?>("PoopsScoopedOn")
-                        .HasColumnType("date");
+                    b.Property<DateTime?>("RanAwayAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Skin")
                         .IsRequired()
@@ -610,15 +610,128 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Xp")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerUserId")
-                        .IsUnique();
+                    b.HasIndex("HabitatId");
+
+                    b.HasIndex("OwnerUserId");
 
                     b.ToTable("Pet");
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetDecoration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Flipped")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("HabitatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Lane")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PurchasedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HabitatId");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.ToTable("PetDecoration");
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetHabitat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Background")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.ToTable("PetHabitat");
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetPoop", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AppearedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("HabitatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ScoopedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ScoopedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HabitatId");
+
+                    b.HasIndex("PetId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("PetPoop");
                 });
 
             modelBuilder.Entity("FamilyOrganizer.Domain.Photos.Photo", b =>
@@ -1090,10 +1203,54 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("FamilyOrganizer.Domain.Pets.Pet", b =>
                 {
+                    b.HasOne("FamilyOrganizer.Domain.Pets.PetHabitat", null)
+                        .WithMany()
+                        .HasForeignKey("HabitatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FamilyOrganizer.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetDecoration", b =>
+                {
+                    b.HasOne("FamilyOrganizer.Domain.Pets.PetHabitat", null)
+                        .WithMany()
+                        .HasForeignKey("HabitatId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FamilyOrganizer.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetHabitat", b =>
+                {
+                    b.HasOne("FamilyOrganizer.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FamilyOrganizer.Domain.Pets.PetPoop", b =>
+                {
+                    b.HasOne("FamilyOrganizer.Domain.Pets.PetHabitat", null)
+                        .WithMany()
+                        .HasForeignKey("HabitatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FamilyOrganizer.Domain.Pets.Pet", null)
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

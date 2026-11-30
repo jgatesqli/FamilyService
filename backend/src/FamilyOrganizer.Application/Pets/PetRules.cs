@@ -4,9 +4,13 @@ public enum PetMood
 {
     Happy,
     Sad,
+
+    /// <summary>Runs away tomorrow unless it gets food and water.</summary>
+    VerySad,
 }
 
-public record PetCare(bool Hungry, bool Thirsty, PetMood Mood);
+/// <summary>How a pet is doing; DaysNeglected counts household days since it last had both food and water.</summary>
+public record PetCare(bool Hungry, bool Thirsty, PetMood Mood, int DaysNeglected);
 
 /// <summary>A pet's level, and the total XP where it started and where the next one starts (null at the top level).</summary>
 public record PetLevel(int Level, int LevelXp, int? NextLevelXp);
@@ -15,22 +19,28 @@ public record PetLevel(int Level, int LevelXp, int? NextLevelXp);
 public static class PetRules
 {
     /// <summary>
-    /// A pet wants food and water every day. Still waiting for today's is just hungry/thirsty; a pet that
-    /// went a whole day without either is sad until it gets both.
+    /// A pet wants food and water every day. Still waiting for today's is just hungry/thirsty; a pet that went a
+    /// whole day without either is sad, then very sad, and runs away after <see cref="PetCatalog.RunAwayDays"/>.
     /// </summary>
     public static PetCare Care(DateOnly today, DateOnly lastFed, DateOnly lastWatered)
     {
-        var hungry = lastFed < today;
-        var thirsty = lastWatered < today;
-        var missedADay = lastFed < today.AddDays(-1) || lastWatered < today.AddDays(-1);
-        return new PetCare(hungry, thirsty, missedADay ? PetMood.Sad : PetMood.Happy);
+        var days = Math.Max(today.DayNumber - (lastFed < lastWatered ? lastFed : lastWatered).DayNumber, 0);
+        var mood = days switch
+        {
+            <= 1 => PetMood.Happy,
+            2 => PetMood.Sad,
+            _ => PetMood.VerySad,
+        };
+        return new PetCare(lastFed < today, lastWatered < today, mood, days);
     }
 
+    public static bool RunsAway(PetCare care) => care.DaysNeglected >= PetCatalog.RunAwayDays;
+
     private static readonly TimeOnly PoopDayStart = new(7, 0);
-    private static readonly TimeOnly PoopDayEnd = new(21, 0);
+    private static readonly TimeOnly PoopDayEnd = new(11, 0);
 
     /// <summary>
-    /// When and where a pet poops on a given day: once, at a random time between 7am and 9pm and a random spot
+    /// When and where a pet poops on a given day: once, at a random time between 7am and 11am and a random spot
     /// (8-92% across the yard). Derived from the pet and the date, so it's the same on every request, differs
     /// from pet to pet and day to day, and nothing needs to be stored until it's scooped.
     /// </summary>
@@ -40,24 +50,6 @@ public static class PetRules
         var random = new Random(BitConverter.ToInt32(bytes, 0) ^ BitConverter.ToInt32(bytes, 12) ^ (date.DayNumber * 7919));
         var time = PoopDayStart.AddMinutes(random.NextDouble() * (PoopDayEnd - PoopDayStart).TotalMinutes);
         return (time, 8 + random.Next(85));
-    }
-
-    /// <summary>Today's poops (by index) that have appeared and haven't been scooped yet.</summary>
-    public static IReadOnlyList<int> VisiblePoops(IReadOnlyList<TimeOnly> times, DateTime now, DateTime adopted, int scoopedMask)
-    {
-        var today = DateOnly.FromDateTime(now);
-        return times
-            .Select((time, i) => (At: today.ToDateTime(time), Index: i))
-            .Where(p => p.At <= now && p.At >= adopted && (scoopedMask & (1 << p.Index)) == 0)
-            .Select(p => p.Index)
-            .ToList();
-    }
-
-    /// <summary>When the next poop appears today (household time), or null if there are no more today.</summary>
-    public static DateTime? NextPoop(IReadOnlyList<TimeOnly> times, DateTime now, DateTime adopted)
-    {
-        var today = DateOnly.FromDateTime(now);
-        return times.Select(t => today.ToDateTime(t)).Where(at => at > now && at >= adopted).Order().Cast<DateTime?>().FirstOrDefault();
     }
 
     /// <summary>Total XP needed to reach a level: 8 x (level - 1)^1.5, so early levels come quickly and 100 takes about 3 months of good care.</summary>

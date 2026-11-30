@@ -109,9 +109,45 @@ internal class PetConfiguration : IEntityTypeConfiguration<Pet>
         b.Property(p => p.Species).HasMaxLength(20);
         b.Property(p => p.Skin).HasMaxLength(20);
         b.Property(p => p.Name).HasMaxLength(30);
-        // One pet per person.
-        b.HasIndex(p => p.OwnerUserId).IsUnique();
+        b.HasIndex(p => p.OwnerUserId);
         b.HasOne<User>().WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<PetHabitat>().WithMany().HasForeignKey(p => p.HabitatId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal class PetHabitatConfiguration : IEntityTypeConfiguration<PetHabitat>
+{
+    public void Configure(EntityTypeBuilder<PetHabitat> b)
+    {
+        b.Property(h => h.Name).HasMaxLength(30);
+        b.Property(h => h.Background).HasMaxLength(20);
+        b.HasIndex(h => h.OwnerUserId);
+        b.HasOne<User>().WithMany().HasForeignKey(h => h.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal class PetDecorationConfiguration : IEntityTypeConfiguration<PetDecoration>
+{
+    public void Configure(EntityTypeBuilder<PetDecoration> b)
+    {
+        b.Property(d => d.ItemId).HasMaxLength(30);
+        b.Property(d => d.Lane).HasMaxLength(10);
+        b.HasIndex(d => d.OwnerUserId);
+        b.HasOne<User>().WithMany().HasForeignKey(d => d.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
+        // Removing a habitat would put its decorations back in the tray.
+        b.HasOne<PetHabitat>().WithMany().HasForeignKey(d => d.HabitatId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal class PetPoopConfiguration : IEntityTypeConfiguration<PetPoop>
+{
+    public void Configure(EntityTypeBuilder<PetPoop> b)
+    {
+        // One poop per pet per day.
+        b.HasIndex(p => new { p.PetId, p.Date }).IsUnique();
+        b.HasIndex(p => p.HabitatId);
+        b.HasOne<Pet>().WithMany().HasForeignKey(p => p.PetId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<PetHabitat>().WithMany().HasForeignKey(p => p.HabitatId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

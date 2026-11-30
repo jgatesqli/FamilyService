@@ -1,6 +1,6 @@
 # Pets, phase 3: habitats, levels and more pets
 
-Design for the next round of the pets feature. Nothing here is built yet. Numbers marked *(tunable)* live
+Design for the next round of the pets feature. All seven steps are built (see section 13). Numbers marked *(tunable)* live
 in one place (`PetCatalog` on the server) so they are easy to adjust after the family has played with it.
 
 ## Where we are today (phase 2)
@@ -170,13 +170,12 @@ burst of stars, and the new trick if one unlocked.
 
 ## 5. Poops (reworked)
 
-- Each pet poops **once a day**, at a random time between 7am and 9pm (still worked out from the pet and the
-  date, so it's the same no matter when anyone looks).
-- Piles now **stay until scooped** (they no longer vanish at midnight), but a habitat holds at most **5
-  piles**. A pet whose habitat already has 5 piles skips that day's poop. Kids can't stockpile a week of
-  poops for a coin payday.
+- Each pet poops **once a day**, at a random time between 7am and 11am and a random spot (worked out from the
+  pet and the date, so every pet's is different). A background job checks every 5 minutes and drops the pile in.
+- Piles now **stay until scooped** (they no longer vanish at midnight). There's **no cap** for now; a pet that
+  isn't looked after runs away within 4 days, which limits the pile-up.
 - Scooping pays **2 coins** to whoever scoops (owner or parent) and **10 XP** to the pet that made it.
-- A messy habitat (5 piles) shows a little stink cloud, and its pets' mood line says "It's getting stinky
+- A messy habitat (5 or more piles) shows a little stink cloud, and its pets' mood line says "It's getting stinky
   in here!" There's no other penalty, for now.
 
 Because piles now last past one day, they're stored: a `PetPoop` row per pile (habitat, pet, date,
@@ -380,8 +379,10 @@ Each step is shippable on its own:
   "this is permanent" confirm and the person's PIN.
 - **Parents' pets**: same rules as everyone else.
 - **Who pays for care**: the pet's owner pays for food, water and treats, even when a parent does the feeding.
-- **Poops (built with step 1)**: once a day per pet, at a time and spot worked out from the pet and the date,
+- **Poops**: once a day per pet, between 7am and 11am, at a time and spot worked out from the pet and the date,
   so each pet's is different. No per-habitat cap for now.
+- **Who pays for habitats, room and decorations**: the owner, like care. Parents can do it for a kid from the
+  kid's My Pets page.
 
 ## 15. Still open
 

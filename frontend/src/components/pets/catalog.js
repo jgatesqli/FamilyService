@@ -97,6 +97,37 @@ export const SUPPLIES = [
   { group: 'Toys', icon: 'fa-cube', name: 'Squeaky block', price: 30, effect: 'Happier while playing. Wears out after 8 plays.' },
 ]
 
+// Habitat backgrounds. 'auto' follows the live weather and the season.
+export const BACKGROUNDS = [
+  { id: 'auto', name: 'Auto (weather)', icon: 'fa-wand-magic-sparkles' },
+  { id: 'sunny', name: 'Sunny', icon: 'fa-sun' },
+  { id: 'rainy', name: 'Rainy', icon: 'fa-cloud-rain' },
+  { id: 'snowy', name: 'Snowy', icon: 'fa-snowflake' },
+  { id: 'fall', name: 'Fall', icon: 'fa-leaf' },
+  { id: 'summer', name: 'Summer', icon: 'fa-umbrella-beach' },
+  { id: 'winter', name: 'Winter', icon: 'fa-icicles' },
+]
+
+// Decoration blurbs for the store (names and prices come from the server).
+export const DECORATION_BLURBS = {
+  'small-rock': 'A smooth little stone.',
+  'big-rock': 'A big boulder to climb on.',
+  bush: 'A round, leafy bush.',
+  flowers: 'A bunch of bright flowers.',
+  mushroom: 'A spotty red mushroom.',
+  log: 'A hollow log to hide in.',
+  cactus: 'Prickly but friendly.',
+  hydrant: 'Every monster truck needs one.',
+  fence: 'A white picket fence.',
+  web: 'A cozy corner for spiders.',
+  snowman: 'Stays frozen all year.',
+  'pine-tree': 'A tall evergreen.',
+  'oak-tree': 'A shady oak tree.',
+  'palm-tree': 'Tropical vibes.',
+  pond: 'A little pond with lily pads.',
+  'pet-house': 'A cozy house for naps.',
+}
+
 export function petName(species) {
   return PETS.find((p) => p.species === species)?.name || species
 }

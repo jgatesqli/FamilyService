@@ -2,12 +2,23 @@ using FamilyOrganizer.Domain.Common;
 
 namespace FamilyOrganizer.Domain.Pets;
 
-/// <summary>A family member's virtual pet, bought with coins. Each member has at most one.</summary>
+public enum PetStatus
+{
+    Active,
+
+    /// <summary>Neglected too long. It keeps its slot, name and XP and can be called back with a come-back treat.</summary>
+    RanAway,
+}
+
+/// <summary>A family member's virtual pet, bought with coins. It lives in one of the owner's habitats.</summary>
 public class Pet : Entity
 {
     public Guid OwnerUserId { get; set; }
+    public Guid HabitatId { get; set; }
+    public PetStatus Status { get; set; }
+    public DateTime? RanAwayAtUtc { get; set; }
 
-    /// <summary>cat, dog, monkey, fuzzling, dragon or truck (see PetCatalog).</summary>
+    /// <summary>cat, dog, monkey, ... (see PetCatalog).</summary>
     public string Species { get; set; } = "";
 
     /// <summary>Which color combo of the species (see PetCatalog.Skins).</summary>
@@ -32,10 +43,4 @@ public class Pet : Entity
 
     /// <summary>When the pet last earned XP from a play; the next one has to wait PetCatalog.PlayGap.</summary>
     public DateTime? LastPlayAtUtc { get; set; }
-
-    /// <summary>The household date <see cref="PoopsScooped"/> applies to; poops reset every day.</summary>
-    public DateOnly? PoopsScoopedOn { get; set; }
-
-    /// <summary>Bit i is set once that day's poop number i has been scooped.</summary>
-    public int PoopsScooped { get; set; }
 }

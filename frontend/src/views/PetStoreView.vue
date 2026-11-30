@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppModal from '@/components/common/AppModal.vue'
 import PetPlayground from '@/components/pets/PetPlayground.vue'
 import PetCard from '@/components/pets/PetCard.vue'
+import PetDecoration from '@/components/pets/PetDecoration.vue'
 import PetShowcaseModal from '@/components/pets/PetShowcaseModal.vue'
 import PetSprite from '@/components/pets/PetSprite.vue'
-import { PETS, STORE_PETS, SUPPLIES, petName } from '@/components/pets/catalog'
+import { DECORATION_BLURBS, PETS, STORE_PETS, SUPPLIES, petName } from '@/components/pets/catalog'
 import { petsApi } from '@/api/pets'
 import { useAuthPrompt } from '@/stores/authPrompt'
 import { useCoins } from '@/stores/coins'
@@ -14,21 +15,27 @@ import { usePets } from '@/stores/pets'
 import { useSession } from '@/stores/session'
 import { useRealtime } from '@/composables/useRealtime'
 
-// The pet store: adopt a pet with coins (one per person). Food and water are bought on the My Pet page;
-// treats and toys are shown but can't be bought yet.
+// The pet store: adopt pets with coins into your habitats, and buy decorations for them. Food and water are given
+// on the My Pets page; treats and toys are shown but can't be bought yet.
 const session = useSession()
 const coins = useCoins()
 const pets = usePets()
 const prompt = useAuthPrompt()
 const router = useRouter()
+const route = useRoute()
 onMounted(() => Promise.all([coins.load(), pets.load()]))
 useRealtime('coins', coins.load)
 useRealtime('pets', pets.load)
 const mood = ref('happy')
 const showcase = PETS.map((p) => ({ key: p.species, species: p.species }))
 
-const myPet = computed(() => session.user && pets.petOf(session.user.id))
-const blockedReason = computed(() => (myPet.value ? `You have ${myPet.value.name}` : ''))
+// The logged-in member's habitats (for choosing where a new pet lives).
+const mine = ref(null)
+async function loadMine() {
+  mine.value = session.user ? await petsApi.habitats(session.user.id).catch(() => null) : null
+}
+onMounted(loadMine)
+useRealtime('pets', loadMine)
 
 // Every species comes in several colors; each is its own card. Filter by species to narrow it down.
 const speciesFilter = ref(null)
@@ -58,31 +65,87 @@ const adoptBusy = ref(false)
 const adoptOpen = computed({ get: () => !!adopting.value, set: (v) => !v && (adopting.value = null) })
 const adoptPrice = computed(() => (adopting.value ? pets.prices[adopting.value.species] : 0))
 
+// Which habitat the new pet goes to. A member without one gets their first (free) habitat on adoption.
+const adoptHabitatId = ref(null)
+const habitatChoices = computed(() => (mine.value?.habitats || []).map((h) => ({ ...h, full: h.pets.length >= h.capacity })))
+const allFull = computed(() => habitatChoices.value.length > 0 && habitatChoices.value.every((h) => h.full))
+const expandable = computed(() => habitatChoices.value.find((h) => h.expandPrice != null) || null)
+const newHabitatName = ref('')
+const roomBusy = ref(false)
+
+function pickHabitat() {
+  const open = habitatChoices.value.filter((h) => !h.full)
+  adoptHabitatId.value = open.find((h) => h.id === route.query.habitat)?.id || open[0]?.id || null
+}
+
 async function startAdopt(pet) {
   // On the family display nobody may be logged in yet: ask who's adopting first.
   if (!session.user && !(await prompt.request('login', 'Who is adopting?'))) return
-  await Promise.all([coins.load(), pets.load()])
-  if (myPet.value) return
+  await Promise.all([coins.load(), pets.load(), loadMine()])
   adopting.value = pet
   petNameInput.value = ''
   adoptError.value = ''
+  newHabitatName.value = `Habitat ${habitatChoices.value.length + 1}`
+  pickHabitat()
+}
+
+/** All habitats are full: make room in one, or buy a new one, then the pet can go there. */
+async function makeRoom(kind) {
+  adoptError.value = ''
+  if (kind === 'new' && !newHabitatName.value.trim()) return (adoptError.value = 'Name the new habitat.')
+  roomBusy.value = true
+  try {
+    mine.value = kind === 'expand' ? await petsApi.expand(expandable.value.id) : await petsApi.createHabitat(newHabitatName.value.trim())
+    coins.load()
+    pickHabitat()
+  } catch (e) {
+    if (!e.cancelled) adoptError.value = e.message
+  } finally {
+    roomBusy.value = false
+  }
 }
 
 async function confirmAdopt() {
   adoptError.value = ''
   if (!petNameInput.value.trim()) return (adoptError.value = 'Give your pet a name.')
+  if (allFull.value) return (adoptError.value = 'Make room first.')
   adoptBusy.value = true
   try {
-    const pet = await petsApi.adopt(adopting.value.species, adopting.value.skin, petNameInput.value.trim())
+    const pet = await petsApi.adopt(adopting.value.species, adopting.value.skin, petNameInput.value.trim(), adoptHabitatId.value)
     pets.update(pet)
     coins.load()
     adopting.value = null
-    router.push({ name: 'pet' })
+    router.push({ name: 'pet', query: { owner: pet.ownerUserId, habitat: pet.habitatId } })
   } catch (e) {
     if (!e.cancelled) adoptError.value = e.message
   } finally {
     adoptBusy.value = false
   }
+}
+
+// ---- Habitat section: decorations ---------------------------------------------------------
+const buying = ref(null)
+const bought = ref('')
+const buyError = ref('')
+async function buyDecoration(item) {
+  if (!session.user && !(await prompt.request('login', 'Who is buying?'))) return
+  buying.value = item.id
+  bought.value = ''
+  buyError.value = ''
+  try {
+    mine.value = await petsApi.buyDecoration(item.id)
+    coins.load()
+    bought.value = `${item.name} is in your tray. Place it with Customize on My Pets.`
+  } catch (e) {
+    if (!e.cancelled) buyError.value = e.message
+  } finally {
+    buying.value = null
+  }
+}
+function owned(itemId) {
+  const m = mine.value
+  if (!m) return 0
+  return [...m.tray, ...m.habitats.flatMap((h) => h.decorations)].filter((d) => d.itemId === itemId).length
 }
 
 const supplyGroups = computed(() => {
@@ -106,7 +169,7 @@ const supplyGroups = computed(() => {
 
     <div class="alert alert-info py-2">
       <i class="fa-solid fa-circle-info me-1" /> Earn coins by finishing chores, then adopt a pet! Feed and water it every day on the
-      <RouterLink :to="{ name: 'pet' }">My Pet</RouterLink> page. Treats and toys are coming soon.
+      <RouterLink :to="{ name: 'pet' }">My Pets</RouterLink> page. Treats and toys are coming soon.
     </div>
 
     <section class="fo-card mb-3">
@@ -127,7 +190,8 @@ const supplyGroups = computed(() => {
     <section class="mb-3">
       <div class="fo-section-title"><i class="fa-solid fa-heart me-1" /> Adopt a pet</div>
       <div class="small text-body-secondary mb-2">
-        One pet at a time. Feed and water it every day to keep it happy. Tap a pet to see its tricks and colors.
+        Pets live in your habitats: the first one is free and has room for one pet. Make room or buy more habitats to
+        adopt more. Tap a pet to see its tricks and colors.
       </div>
       <div class="species-chips mb-3">
         <button type="button" class="btn chip" :class="{ active: !speciesFilter }" @click="speciesFilter = null">All</button>
@@ -148,10 +212,52 @@ const supplyGroups = computed(() => {
           :key="`${p.species}-${p.skin}`"
           :pet="p"
           :price="pets.prices[p.species] ?? null"
-          :blocked-reason="blockedReason"
           @show="showing = $event"
           @adopt="startAdopt"
         />
+      </div>
+    </section>
+
+    <section id="habitat" class="mb-3">
+      <div class="fo-section-title"><i class="fa-solid fa-tree me-1" /> Habitat</div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="fo-card h-100">
+            <div class="fw-semibold"><i class="fa-solid fa-house-chimney me-1" />New habitats</div>
+            <div class="small text-body-secondary mb-2">Up to {{ pets.habitatPrices.length }} habitats, each with its own name and background.</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span v-for="(price, i) in pets.habitatPrices" :key="i" class="badge rounded-pill text-bg-light border fw-normal">
+                #{{ i + 1 }}: {{ price ? `${price} coins` : 'free' }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="fo-card h-100">
+            <div class="fw-semibold"><i class="fa-solid fa-up-right-and-down-left-from-center me-1" />Make room</div>
+            <div class="small text-body-secondary mb-2">
+              Room for one more pet (and two more decorations) in a habitat for {{ pets.slotPrice }} coins, up to {{ pets.maxCapacity }} pets.
+            </div>
+            <RouterLink :to="{ name: 'pet' }" class="small">Buy habitats and make room on My Pets</RouterLink>
+          </div>
+        </div>
+      </div>
+      <div class="fw-semibold mb-2">Decorations</div>
+      <div v-if="bought" class="alert alert-success py-2">{{ bought }}</div>
+      <div v-if="buyError" class="alert alert-danger py-2">{{ buyError }}</div>
+      <div class="deco-grid">
+        <div v-for="d in pets.decorations" :key="d.id" class="fo-card deco-card">
+          <div class="deco-art"><PetDecoration :item="d.id" :size="d.small ? 90 : 60" /></div>
+          <div class="fw-semibold">{{ d.name }}</div>
+          <div class="small text-body-secondary flex-grow-1">{{ DECORATION_BLURBS[d.id] }}</div>
+          <div v-if="owned(d.id)" class="small text-success">You have {{ owned(d.id) }}</div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <span class="price"><i class="fa-solid fa-coins me-1" />{{ d.price }}</span>
+            <button type="button" class="btn btn-sm btn-primary" :disabled="buying === d.id" @click="buyDecoration(d)">
+              <span v-if="buying === d.id" class="spinner-border spinner-border-sm me-1" />Buy
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -179,7 +285,7 @@ const supplyGroups = computed(() => {
         </div>
       </div>
     </section>
-    <PetShowcaseModal v-model="showOpen" :pet="showing" :prices="pets.prices" :blocked-reason="blockedReason" @adopt="onShowcaseAdopt" />
+    <PetShowcaseModal v-model="showOpen" :pet="showing" :prices="pets.prices" @adopt="onShowcaseAdopt" />
 
     <AppModal v-model="adoptOpen" :title="`Adopt a ${adopting?.skinName}`" size="sm" :fullscreen-mobile="false">
       <div v-if="adopting" class="text-center">
@@ -195,6 +301,29 @@ const supplyGroups = computed(() => {
           <strong>{{ balance.toLocaleString() }}</strong>.
         </div>
         <div v-if="balance < adoptPrice" class="text-danger small mt-1">You need {{ adoptPrice - balance }} more coins. Keep doing chores!</div>
+        <div class="text-start mt-3">
+          <div v-if="!habitatChoices.length" class="small text-body-secondary text-center">They'll live in your first habitat, Home (free).</div>
+          <template v-else-if="!allFull">
+            <label class="form-label fw-semibold" for="adopt-habitat">Where will they live?</label>
+            <select id="adopt-habitat" v-model="adoptHabitatId" class="form-select">
+              <option v-for="h in habitatChoices" :key="h.id" :value="h.id" :disabled="h.full">
+                {{ h.name }} ({{ h.pets.length }}/{{ h.capacity }}{{ h.full ? ', full' : '' }})
+              </option>
+            </select>
+          </template>
+          <div v-else class="room">
+            <div class="fw-semibold mb-2">All your habitats are full.</div>
+            <button v-if="expandable" type="button" class="btn btn-outline-primary w-100 mb-2" :disabled="roomBusy" @click="makeRoom('expand')">
+              Make room in {{ expandable.name }} <span class="small">({{ expandable.expandPrice }} coins)</span>
+            </button>
+            <div v-if="mine?.newHabitatPrice != null" class="input-group">
+              <input v-model="newHabitatName" class="form-control" maxlength="30" aria-label="New habitat name" />
+              <button type="button" class="btn btn-outline-primary" :disabled="roomBusy" @click="makeRoom('new')">
+                New habitat ({{ mine.newHabitatPrice }})
+              </button>
+            </div>
+          </div>
+        </div>
         <div v-if="adoptError" class="text-danger small mt-2">{{ adoptError }}</div>
       </div>
       <template #footer>
@@ -241,6 +370,29 @@ const supplyGroups = computed(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
+}
+.deco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  gap: 1rem;
+}
+.deco-card {
+  display: flex;
+  flex-direction: column;
+}
+.deco-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 120px;
+  margin-bottom: 0.5rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(to bottom, var(--bs-tertiary-bg) 75%, #b2f2bb 75%);
+}
+.room {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--bs-tertiary-bg);
 }
 .supply:last-child {
   border-bottom: 0 !important;

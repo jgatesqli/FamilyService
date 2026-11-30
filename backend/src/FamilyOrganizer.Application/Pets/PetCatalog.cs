@@ -50,4 +50,51 @@ public static class PetCatalog
 
     /// <summary>Coins earned for each poop scooped.</summary>
     public const int PoopReward = 2;
+
+    // ---- Habitats ----------------------------------------------------------------------------
+
+    /// <summary>What each habitat costs, by how many the member already has (the first is free).</summary>
+    public static readonly int[] HabitatPrices = [0, 250, 500, 750, 1000];
+
+    public static int MaxHabitats => HabitatPrices.Length;
+
+    /// <summary>Making room for one more pet in a habitat.</summary>
+    public const int SlotPrice = 250;
+
+    public const int MaxCapacity = 10;
+
+    /// <summary>Decorations a habitat can hold: 3, plus 2 for every extra pet slot.</summary>
+    public static int DecorationSlots(int capacity) => 3 + 2 * (capacity - 1);
+
+    public static readonly string[] Backgrounds = ["auto", "sunny", "rainy", "snowy", "fall", "summer", "winter"];
+
+    /// <summary>Decorations for sale. Small ones can also stand in front of the pets.</summary>
+    public static readonly IReadOnlyDictionary<string, (string Name, int Price, bool Small)> Decorations =
+        new Dictionary<string, (string, int, bool)>
+        {
+            ["small-rock"] = ("Small rock", 10, true),
+            ["big-rock"] = ("Big rock", 20, false),
+            ["bush"] = ("Bush", 15, true),
+            ["flowers"] = ("Flowers", 15, true),
+            ["mushroom"] = ("Mushroom", 15, true),
+            ["log"] = ("Log", 20, true),
+            ["cactus"] = ("Cactus", 25, true),
+            ["hydrant"] = ("Fire hydrant", 20, true),
+            ["fence"] = ("Fence", 25, false),
+            ["web"] = ("Web corner", 25, false),
+            ["snowman"] = ("Snowman", 30, false),
+            ["pine-tree"] = ("Pine tree", 40, false),
+            ["oak-tree"] = ("Oak tree", 40, false),
+            ["palm-tree"] = ("Palm tree", 50, false),
+            ["pond"] = ("Pond", 60, false),
+            ["pet-house"] = ("Pet house", 75, false),
+        };
+
+    // ---- Running away ------------------------------------------------------------------------
+
+    /// <summary>Days without food or water before a pet runs away (it's very sad the day before).</summary>
+    public const int RunAwayDays = 4;
+
+    /// <summary>A come-back treat costs the same as adopting the species new.</summary>
+    public static int CallBackPrice(string species) => Species.TryGetValue(species, out var info) ? info.Price : 0;
 }

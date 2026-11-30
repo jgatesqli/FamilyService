@@ -84,7 +84,7 @@ async function loadPhotos() {
 }
 
 // The family's pets walk along the bottom of the screen (not at night).
-const showPets = computed(() => !isNight.value && pets.pets.length > 0)
+const showPets = computed(() => !isNight.value && pets.walkers.length > 0)
 async function loadPets() {
   try {
     pets.$patch(await fetchJson('/api/pets'))
@@ -235,7 +235,7 @@ useRealtime('pets', () => active.value && loadPets())
         </template>
 
         <div v-if="showPets" class="ss-pets" :class="{ plain: !current }">
-          <PetPlayground :pets="pets.walkers" transparent :interactive="false" :size="130" :height="200" />
+          <PetPlayground :pets="pets.walkers" transparent :interactive="false" :size="130" :height="210" :rotate="3" />
         </div>
 
         <!-- Clock only (night, or no photos yet) -->

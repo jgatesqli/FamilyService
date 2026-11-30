@@ -110,12 +110,12 @@ function eventColor(e) {
     </div>
 
     <!-- The family's pets wander along the top -->
-    <section v-if="pets.pets.length" class="fo-card mb-3 pets-card">
+    <section v-if="pets.walkers.length" class="fo-card mb-3 pets-card">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h2 class="fo-section-title mb-0"><i class="fa-solid fa-paw me-1" /> Our pets</h2>
-        <RouterLink :to="{ name: 'pet' }" class="small">{{ me ? 'My pet' : 'Pets' }}</RouterLink>
+        <RouterLink :to="{ name: 'pet' }" class="small">{{ me ? 'My pets' : 'Pets' }}</RouterLink>
       </div>
-      <PetPlayground :pets="pets.walkers" :size="100" :height="160" />
+      <PetPlayground :pets="pets.walkers" :size="100" :height="170" background="auto" :rotate="4" />
     </section>
 
     <div class="dash-grid">

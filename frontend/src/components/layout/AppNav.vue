@@ -1,6 +1,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { usePets } from '@/stores/pets'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useModalGuard } from '@/composables/useUiGuards'
@@ -12,6 +13,16 @@ const route = useRoute()
 
 useModalGuard(computed(() => ui.navOpen))
 
+// A badge on My Pets when a pet is very sad or ran away: your own, or anyone's for parents.
+const pets = usePets()
+const petAlerts = computed(
+  () => pets.pets.filter((p) => (p.mood === 'VerySad' || p.status === 'RanAway') && (session.isParent || p.ownerUserId === session.user?.id)).length,
+)
+watch(
+  () => ui.navOpen,
+  (open) => open && session.canRead && pets.load(),
+)
+
 const items = computed(() => {
   const list = [
     { to: 'home', icon: 'fa-house', label: 'Home' },
@@ -21,7 +32,7 @@ const items = computed(() => {
     { to: 'recipes', icon: 'fa-book-open', label: 'Recipes' },
     { to: 'shopping', icon: 'fa-cart-shopping', label: 'Shopping' },
     { to: 'photos', icon: 'fa-images', label: 'Photos' },
-    { to: 'pet', icon: 'fa-paw', label: 'My Pet' },
+    { to: 'pet', icon: 'fa-paw', label: 'My Pets', badge: petAlerts.value },
     { to: 'store', icon: 'fa-store', label: 'Pet Store' },
     { divider: true },
     { to: 'getting-started', icon: 'fa-circle-question', label: 'Getting Started' },
@@ -57,6 +68,7 @@ watch(
           <hr v-if="item.divider" class="my-2 mx-3" />
           <RouterLink v-else :to="{ name: item.to }" class="nav-link app-nav-link" active-class="active">
             <i class="fa-solid fa-fw me-3" :class="item.icon" />{{ item.label }}
+            <span v-if="item.badge" class="badge rounded-pill text-bg-danger ms-2" :title="`${item.badge} pet${item.badge === 1 ? '' : 's'} need help`">{{ item.badge }}</span>
           </RouterLink>
         </template>
       </nav>
