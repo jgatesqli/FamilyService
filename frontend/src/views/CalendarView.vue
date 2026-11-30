@@ -3,11 +3,12 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
-import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interactionPlugin from '@fullcalendar/interaction'
 import CalendarFilterChips from '@/components/calendar/CalendarFilterChips.vue'
-import DaySidePanel from '@/components/calendar/DaySidePanel.vue'
+import DayChores from '@/components/calendar/DayChores.vue'
+import DayMeals from '@/components/calendar/DayMeals.vue'
+import WeatherTodayPanel from '@/components/weather/WeatherTodayPanel.vue'
 import EventDetailModal from '@/components/calendar/EventDetailModal.vue'
 import EventEditorModal from '@/components/calendar/EventEditorModal.vue'
 import WeatherDayChip from '@/components/weather/WeatherDayChip.vue'
@@ -22,9 +23,10 @@ const router = useRouter()
 useWeather()
 
 // ---- Views ----------------------------------------------------------------
+// No hour-by-hour grids: the day is a list (meals, events, chores) and the rest are plain calendars.
 const VIEWS = [
-  { key: 'timeGridDay', label: 'Today', icon: 'fa-calendar-day' },
-  { key: 'timeGridWeek', label: 'This Week', icon: 'fa-calendar-week' },
+  { key: 'listDay', label: 'Today', icon: 'fa-calendar-day' },
+  { key: 'dayGridWeek', label: 'This Week', icon: 'fa-calendar-week' },
   { key: 'twoWeeks', label: 'Next 2 Weeks', icon: 'fa-table-cells' },
   { key: 'dayGridMonth', label: 'Month', icon: 'fa-calendar' },
   { key: 'listWeek', label: 'List', icon: 'fa-list', phoneOnly: true },
@@ -52,8 +54,11 @@ function store(key, value) {
   }
 }
 
-const view = ref(readStored('fo.calendar.view', isPhone.value ? 'listWeek' : 'timeGridWeek'))
-if (!VIEWS.some((v) => v.key === view.value)) view.value = 'timeGridWeek'
+// Views saved before the time grids were removed map to their replacements.
+const RENAMED_VIEWS = { timeGridDay: 'listDay', timeGridWeek: 'dayGridWeek' }
+const view = ref(readStored('fo.calendar.view', isPhone.value ? 'listWeek' : 'dayGridWeek'))
+view.value = RENAMED_VIEWS[view.value] || view.value
+if (!VIEWS.some((v) => v.key === view.value)) view.value = 'dayGridWeek'
 const visibleViews = computed(() => VIEWS.filter((v) => !v.phoneOnly || isPhone.value || view.value === v.key))
 
 const hidden = ref(readStored('fo.calendar.hidden', []))
@@ -78,7 +83,7 @@ const loading = ref(false)
 const error = ref('')
 let loadSeq = 0
 
-const isDayView = computed(() => view.value === 'timeGridDay')
+const isDayView = computed(() => view.value === 'listDay')
 const dayKey = computed(() => (range.value ? toDateString(range.value.start) : toDateString(new Date())))
 
 async function load() {
@@ -134,7 +139,8 @@ const fcEvents = computed(() => {
     }
   })
 
-  if (!hidden.value.includes('meals')) {
+  // The day view shows meals in their own card above the events.
+  if (!hidden.value.includes('meals') && !isDayView.value) {
     for (const m of meals.value) {
       const name = m.displayName || m.title || m.mealType
       const time = m.time?.slice(0, 5)
@@ -222,28 +228,30 @@ function onSelect(info) {
 }
 
 // ---- FullCalendar options ------------------------------------------------------
+const isListView = computed(() => view.value.startsWith('list'))
+
 const options = computed(() => ({
-  plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
+  plugins: [dayGridPlugin, listPlugin, interactionPlugin],
   initialView: view.value,
   headerToolbar: false,
-  height: view.value === 'listWeek' ? 'auto' : '100%',
+  height: isListView.value ? 'auto' : '100%',
   firstDay: session.household?.weekStartsOn ?? 0,
-  nowIndicator: true,
-  scrollTime: '07:00:00',
-  slotDuration: '00:30:00',
   expandRows: true,
   dayMaxEventRows: 4,
   eventDisplay: 'block',
   displayEventEnd: false,
   eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short' },
-  slotLabelFormat: { hour: 'numeric', meridiem: 'short' },
   selectable: canCreate.value,
   selectMirror: true,
   selectLongPressDelay: 350,
   longPressDelay: 350,
+  noEventsContent: 'Nothing on the calendar.',
   views: {
-    twoWeeks: { type: 'dayGrid', duration: { days: 14 }, dateAlignment: 'day' },
-    timeGridWeek: { dayHeaderFormat: { weekday: 'short', day: 'numeric' } },
+    // Two rows of seven days (this week and next) rather than 14 narrow columns.
+    twoWeeks: { type: 'dayGrid', duration: { weeks: 2 } },
+    // A single week has room to list every event in full.
+    dayGridWeek: { dayHeaderFormat: { weekday: 'short', day: 'numeric' }, dayMaxEventRows: false },
+    listDay: { listDayFormat: false, listDaySideFormat: false },
     listWeek: { listDayFormat: { weekday: 'long', month: 'short', day: 'numeric' }, listDaySideFormat: false },
   },
   events: fcEvents.value,
@@ -305,8 +313,9 @@ function memberDots(occurrence) {
     <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
 
     <div class="row g-3">
-      <div :class="isDayView ? 'col-lg-8' : 'col-12'">
-        <div class="fo-card p-2 calendar-shell" :class="{ 'list-mode': view === 'listWeek' }">
+      <div :class="isDayView ? 'col-lg-8 d-flex flex-column gap-3' : 'col-12'">
+        <DayMeals v-if="isDayView && !hidden.includes('meals')" :meals="meals.filter((m) => m.date === dayKey)" />
+        <div class="fo-card p-2 calendar-shell" :class="{ 'list-mode': isListView }">
           <FullCalendar ref="fc" :options="options">
             <template #eventContent="arg">
               <div class="fo-event">
@@ -322,23 +331,21 @@ function memberDots(occurrence) {
                 <i v-if="arg.event.extendedProps.occurrence?.isExternal" class="fa-solid fa-link fo-event-icon" />
               </div>
             </template>
-            <template #dayHeaderContent="arg">
-              <div class="d-flex flex-column align-items-center">
-                <span>{{ arg.text }}</span>
-                <WeatherDayChip v-if="arg.view.type.startsWith('timeGrid')" :date="toDateString(arg.date)" />
-              </div>
-            </template>
             <template #dayCellContent="arg">
               <div class="d-flex align-items-center justify-content-between w-100 gap-1">
-                <WeatherDayChip v-if="arg.view.type !== 'timeGridDay' && arg.view.type !== 'timeGridWeek'" :date="toDateString(arg.date)" />
+                <WeatherDayChip :date="toDateString(arg.date)" />
                 <span class="ms-auto">{{ arg.dayNumberText }}</span>
               </div>
             </template>
           </FullCalendar>
         </div>
+        <DayChores v-if="isDayView" :chores="chores" />
       </div>
       <div v-if="isDayView" class="col-lg-4">
-        <DaySidePanel :date="dayKey" :chores="chores" :meals="meals.filter((m) => m.date === dayKey)" />
+        <section class="fo-card">
+          <div class="fo-section-title">Weather</div>
+          <WeatherTodayPanel :date="dayKey" :hours="10" />
+        </section>
       </div>
     </div>
 
@@ -402,8 +409,17 @@ function memberDots(occurrence) {
   border-radius: 0.4rem;
   cursor: pointer;
 }
-.calendar-shell :deep(.fc-timegrid-slot) {
-  height: 2.2rem;
+/* Sketchy paints table cells white, which shows through the grid in dark mode. */
+.calendar-shell :deep(.fc td),
+.calendar-shell :deep(.fc th) {
+  background-color: transparent;
+}
+.calendar-shell.list-mode :deep(.fc-list-empty-cushion) {
+  margin: 1.5rem 0;
+}
+/* List views already show the time in their own column. */
+.calendar-shell :deep(.fc-list-event) .fo-event-time {
+  display: none;
 }
 .fo-event {
   display: flex;
