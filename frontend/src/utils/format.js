@@ -84,4 +84,5 @@ export function initials(name) {
 }
 
 /** A pleasant default palette for new family members. */
-export const MEMBER_COLORS = ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5', '#0c8599', '#d6336c', '#5c940d', '#e8590c', '#3b5bdb']
+// Red, blue, yellow, orange, green, teal, purple; anything else via the picker's "Custom" option.
+export const MEMBER_COLORS = ['#e03131', '#1971c2', '#fab005', '#f76707', '#2f9e44', '#0c8599', '#9c36b5']

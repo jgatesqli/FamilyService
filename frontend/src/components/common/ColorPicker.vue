@@ -1,8 +1,11 @@
 <script setup>
+import { computed } from 'vue'
 import { MEMBER_COLORS } from '@/utils/format'
 
 const model = defineModel({ type: String, default: '#1971c2' })
 defineProps({ id: { type: String, default: undefined } })
+
+const isCustom = computed(() => !!model.value && !MEMBER_COLORS.includes(model.value.toLowerCase()))
 </script>
 
 <template>
@@ -17,7 +20,10 @@ defineProps({ id: { type: String, default: undefined } })
       :aria-label="`Color ${c}`"
       @click="model = c"
     />
-    <input :id="id" v-model="model" type="color" class="form-control form-control-color" title="Custom color" />
+    <label class="d-flex align-items-center gap-1 mb-0 small" :class="{ 'fw-semibold': isCustom }">
+      <input :id="id" v-model="model" type="color" class="form-control form-control-color" :class="{ 'custom-active': isCustom }" title="Custom color" />
+      Custom
+    </label>
   </div>
 </template>
 
@@ -31,6 +37,9 @@ defineProps({ id: { type: String, default: undefined } })
 }
 .swatch.active {
   border-color: var(--bs-body-bg);
+  outline: 3px solid var(--bs-primary);
+}
+.custom-active {
   outline: 3px solid var(--bs-primary);
 }
 </style>
