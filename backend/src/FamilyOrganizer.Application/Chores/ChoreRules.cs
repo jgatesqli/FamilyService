@@ -16,6 +16,9 @@ public static class ChoreRules
     public static bool CanComplete(User? user, Chore chore) =>
         user is not null && chore.Status == ChoreStatus.Assigned && (user.Id == chore.AssigneeUserId || user.IsParent);
 
+    /// <summary>A parent finishing their own chore has nobody to answer to, so it is verified straight away.</summary>
+    public static bool SkipsVerification(User user, Chore chore) => user.IsParent && user.Id == chore.AssigneeUserId;
+
     /// <summary>Any parent except the person who completed it can verify (or return) a completed chore.</summary>
     public static bool CanVerify(User? user, Chore chore) =>
         user is { IsParent: true } && chore.Status == ChoreStatus.Completed && chore.CompletedByUserId != user.Id;

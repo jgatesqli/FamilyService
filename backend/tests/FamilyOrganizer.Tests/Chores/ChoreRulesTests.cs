@@ -38,6 +38,14 @@ public class ChoreRulesTests
     }
 
     [Fact]
+    public void Parent_completing_own_chore_skips_verification()
+    {
+        Assert.True(ChoreRules.SkipsVerification(Mom, ChoreFor(Mom)));
+        Assert.False(ChoreRules.SkipsVerification(Mom, ChoreFor(Kid)));
+        Assert.False(ChoreRules.SkipsVerification(Kid, ChoreFor(Kid)));
+    }
+
+    [Fact]
     public void Completed_chore_cannot_be_completed_again()
     {
         Assert.False(ChoreRules.CanComplete(Kid, ChoreFor(Kid, ChoreStatus.Completed, Kid)));

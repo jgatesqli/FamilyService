@@ -227,6 +227,13 @@ public class ChoreService(
         chore.CompletedByUserId = user.Id;
         chore.ReturnNote = null;
         AddActivity(chore, ChoreAction.Completed, user, null);
+        if (ChoreRules.SkipsVerification(user, chore))
+        {
+            chore.Status = ChoreStatus.Verified;
+            chore.VerifiedAtUtc = clock.UtcNow;
+            chore.VerifiedByUserId = user.Id;
+            AddActivity(chore, ChoreAction.Verified, user, null);
+        }
         await audit.RecordAsync("chore.completed", "Chore", chore.Id, $"{user.Name} completed \"{chore.Title}\"", ct);
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Chores);
