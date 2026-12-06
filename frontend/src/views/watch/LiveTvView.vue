@@ -47,7 +47,7 @@ const shown = computed(() => {
       <i class="fa-solid fa-tower-broadcast fa-2x text-primary mb-2" />
       <h2 class="h5">No channels yet</h2>
       <p class="text-body-secondary mb-0">
-        Channels appear a few minutes after the server is set up or the channel lists change. A parent can refresh them in Watch settings.
+        Channels appear a few minutes after the server is set up or the channel lists change. A parent can refresh them in TV Settings.
       </p>
     </div>
     <div v-else class="channel-grid">

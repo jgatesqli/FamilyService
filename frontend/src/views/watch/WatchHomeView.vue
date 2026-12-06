@@ -75,7 +75,7 @@ const who = computed(() => session.user?.name || 'Family')
       </div>
 
       <div v-if="!home.liveTvAllowed" class="text-body-secondary small mt-2">
-        <i class="fa-solid fa-lock me-1" /> Live TV is turned off for {{ who }}. A parent can turn it on in Watch settings.
+        <i class="fa-solid fa-lock me-1" /> Live TV is turned off for {{ who }}. A parent can turn it on in TV Settings.
       </div>
     </template>
   </WatchGate>

@@ -93,7 +93,7 @@ public class WatchAdminService(
         var name = user?.Name ?? WatchProfileService.FamilyProfileName;
         var limit = WatchRatings.Options.First(o => o.Score == request.MaxRatingScore).Label;
         await audit.RecordAsync("watch.limits-updated", "WatchProfile", profile.Id,
-            $"Watch limits for {name}: {limit}, live TV {(request.AllowLiveTv ? "on" : "off")}", ct);
+            $"TV limits for {name}: {limit}, live TV {(request.AllowLiveTv ? "on" : "off")}", ct);
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Watch);
         return new WatchProfileDto(user?.Id, name, user?.IsParent ?? false, profile.MaxRatingScore, profile.AllowLiveTv);
@@ -112,7 +112,7 @@ public class WatchAdminService(
                 throw new ValidationException($"\"{url}\" isn't a web address.");
         }
 
-        var server = await db.Set<WatchServer>().FirstOrDefaultAsync(ct) ?? throw new AppException(503, "The Watch server isn't set up yet.");
+        var server = await db.Set<WatchServer>().FirstOrDefaultAsync(ct) ?? throw new AppException(503, "The TV server isn't set up yet.");
         server.ChannelPlaylists = urls;
         await audit.RecordAsync("watch.channels-updated", "WatchServer", server.Id, $"Changed the free channel lists ({urls.Count})", ct);
         await db.SaveChangesAsync(ct);

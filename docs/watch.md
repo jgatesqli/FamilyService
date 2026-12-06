@@ -1,7 +1,7 @@
-# Watch app
+# TV app
 
-**Watch** is the hub's second app, next to the Family app. Switch between them with the
-<kbd>⠿</kbd> button in the top bar. It plays:
+**TV** is the hub's second app, next to **Planner** (calendar, chores, meals and the rest), with **Music** to
+come. Switch between them with the tabs next to the menu button in the top bar. It plays:
 
 - **Free live TV.** Public broadcasters, news, and free ad-supported channels (Pluto TV, Xumo and many more) that their
   owners stream publicly. There's a TV guide for about 330 of the US channels.
@@ -38,7 +38,7 @@ set (highest rating, live TV on/off). The kitchen screen uses a shared **Family*
 
 ## Turn it on
 
-1. In `.env`, add `watch` to `COMPOSE_PROFILES` (comma-separated, e.g. `tailscale,watch`) and choose the media
+1. In `.env`, add `watch` (the TV app's code name) to `COMPOSE_PROFILES` (comma-separated, e.g. `tailscale,watch`) and choose the media
    folder:
    ```env
    COMPOSE_PROFILES=tailscale,watch
@@ -46,11 +46,11 @@ set (highest rating, live TV on/off). The kitchen screen uses a shared **Family*
    ```
    A big drive is a good idea for movies, e.g. `FO_MEDIA_DIR=/mnt/media` or, on Windows, `D:/Media`.
 2. `docker compose up -d --build`. The first start downloads Jellyfin (about 500 MB) and the guide (about 300 MB).
-3. Open the app, tap <kbd>⠿</kbd> → **Watch**. For a minute or two it shows *Setting things up…*. Then Live TV
+3. Open the app and tap **TV** in the top bar. For a minute or two it shows *Setting things up…*. Then Live TV
    fills in over the next few minutes as Jellyfin loads the channel lists.
 
 The TV guide's first download runs in the background and takes a while (roughly 20–40 minutes). After that it
-refreshes nightly at 4:00. Tap **Watch Settings → Reload channels & guide** to make Jellyfin pick it up right away.
+refreshes nightly at 4:00. Tap **TV Settings → Reload channels & guide** to make Jellyfin pick it up right away.
 
 ### Media folder permissions (Linux)
 
@@ -66,13 +66,13 @@ Docker Desktop (Windows/macOS) needs nothing.
 
 ## Using it
 
-| Menu (Watch app) | What's there |
+| Menu (TV app) | What's there |
 | --- | --- |
 | **Home** | Continue watching, live TV now, next episodes, new movies and shows |
 | **Live TV** | Every channel with what's on now; search by channel or show name |
 | **Movies** / **Shows** | Your libraries, with search and sorting |
 | **Free Classics** | Browse and search the Internet Archive's films. Parents add them to Movies; downloads show progress |
-| **Watch Settings** | Server status, who can watch what (parents), channel lists (admins), privacy check |
+| **TV Settings** | Server status, who can watch what (parents), channel lists (admins), privacy check |
 
 While a video plays, the kitchen screen's screensaver and auto-logout wait.
 
@@ -90,7 +90,7 @@ media/
     Artist/Album/01 Song.flac
 ```
 
-Then tap **Watch Settings → Look for new files** (Jellyfin also notices new files on its own). See Jellyfin's naming
+Then tap **TV Settings → Look for new files** (Jellyfin also notices new files on its own). See Jellyfin's naming
 guides for [movies](https://jellyfin.org/docs/general/server/media/movies) and
 [shows](https://jellyfin.org/docs/general/server/media/shows). Discs you own can be ripped with
 [MakeMKV](https://www.makemkv.com/) or [HandBrake](https://handbrake.fr/).
@@ -114,7 +114,7 @@ Removing a film from the downloads list doesn't delete the file; delete it from 
 
 ## Kids and limits
 
-**Watch Settings → Who can watch what** (parents):
+**TV Settings → Who can watch what** (parents):
 
 - **Highest rating**: movies and shows rated above it are hidden (G / TV-Y … R / TV-MA, US ratings). Items without
   a rating, which includes many public-domain films, stay visible.
@@ -125,7 +125,7 @@ Defaults: parents have no limits; kids get *PG / TV-PG* with live TV **off**; th
 
 ## Free channel lists
 
-**Watch Settings → Free channel lists** (administrators). The app starts with the US list
+**TV Settings → Free channel lists** (administrators). The app starts with the US list
 (`https://iptv-org.github.io/iptv/countries/us.m3u`, about 1,400 channels). Buttons add more:
 
 - English-language channels from every country
@@ -168,7 +168,7 @@ details, a flat price, and it works well with Gluetun. Other providers Gluetun s
    ```
    On **Windows**, separate the files with `;` instead of `:`
    (`COMPOSE_FILE=docker-compose.yml;docker-compose.vpn.yml`).
-4. `docker compose up -d`, then open **Watch Settings → Check what providers see**. It shows the address the
+4. `docker compose up -d`, then open **TV Settings → Check what providers see**. It shows the address the
    Watch traffic leaves from and a *Mullvad VPN* badge when it goes through Mullvad.
 
 Streaming from a VPN server far away can be slower; pick a country (or city) near you. Some free channels block
@@ -178,9 +178,9 @@ VPN addresses. If one stops working with the VPN on, that's usually why.
 
 | What you see | What to do |
 | --- | --- |
-| *The Watch server isn't running* | Check `COMPOSE_PROFILES` includes `watch`, then `docker compose up -d` and `docker compose logs jellyfin`. |
+| *The TV server isn't running* | Check `COMPOSE_PROFILES` includes `watch`, then `docker compose up -d` and `docker compose logs jellyfin`. |
 | *Needs a reset* | Jellyfin was set up outside the app, or the app's database was restored without Jellyfin's data. Run `docker compose rm -sf jellyfin && docker volume rm family-organizer_jellyfin-config family-organizer_jellyfin-cache && docker compose up -d`. The app sets Jellyfin up again (watch history is lost; media files stay). |
-| Live TV is empty | Wait a few minutes after setup, or tap *Reload channels & guide*. Check the channel lists in Watch Settings. |
+| Live TV is empty | Wait a few minutes after setup, or tap *Reload channels & guide*. Check the channel lists in TV Settings. |
 | A channel won't play | It's offline, region-locked, or blocks VPNs. Try another. |
 | Downloads fail with a permission error | See *Media folder permissions* above. |
 | Video stutters | The server is converting a file it can't keep up with. Use MP4/H.264 files, or set up hardware acceleration. |
@@ -189,6 +189,6 @@ VPN addresses. If one stops working with the VPN on, that's usually why.
 ## Turning it off
 
 Remove `watch` from `COMPOSE_PROFILES` (and the VPN `COMPOSE_FILE` line), then
-`docker compose up -d --remove-orphans`. The Watch app then says its server isn't running. To delete its data too:
+`docker compose up -d --remove-orphans`. The TV app then says its server isn't running. To delete its data too:
 `docker volume rm family-organizer_jellyfin-config family-organizer_jellyfin-cache family-organizer_epg-data`.
 Your media folder is never deleted.

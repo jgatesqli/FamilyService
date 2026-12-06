@@ -128,7 +128,7 @@ async function checkVpn() {
 <template>
   <div class="settings mx-auto">
     <section class="fo-card p-3 mb-3">
-      <div class="fo-section-title">Watch server</div>
+      <div class="fo-section-title">TV server</div>
       <div v-if="watch.status" class="d-flex flex-wrap align-items-center gap-2">
         <span class="badge fs-6" :class="(stateLabel[watch.status.state] || stateLabel.Unknown)[0]">{{ (stateLabel[watch.status.state] || stateLabel.Unknown)[1] }}</span>
         <span v-if="watch.status.version" class="text-body-secondary">Jellyfin {{ watch.status.version }}</span>

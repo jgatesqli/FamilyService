@@ -36,7 +36,7 @@ function watchItems() {
     { to: 'watch-shows', icon: 'fa-tv', label: 'Shows' },
     { to: 'watch-free', icon: 'fa-landmark', label: 'Free Classics' },
     { divider: true },
-    { to: 'watch-settings', icon: 'fa-sliders', label: 'Watch Settings' },
+    { to: 'watch-settings', icon: 'fa-sliders', label: 'TV Settings' },
   ]
 }
 
@@ -76,7 +76,7 @@ watch(
     <aside class="app-nav" :class="{ open: ui.navOpen }" aria-label="Main menu">
       <div class="d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
         <span class="fs-5 fw-semibold text-truncate">
-          <i class="fa-solid text-primary me-2" :class="app.icon" />{{ app.id === 'family' ? session.householdName || 'Family Organizer' : app.name }}
+          <i class="fa-solid text-primary me-2" :class="app.icon" />{{ app.name }}
         </span>
         <button type="button" class="btn btn-lg btn-link text-body p-1" aria-label="Close menu" @click="ui.navOpen = false">
           <i class="fa-solid fa-xmark" />

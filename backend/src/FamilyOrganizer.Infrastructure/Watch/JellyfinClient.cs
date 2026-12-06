@@ -49,7 +49,7 @@ public class JellyfinClient(IHttpClientFactory httpClientFactory, WatchOptions o
             {
                 var detail = text.Length > 200 ? text[..200] : text;
                 throw new JellyfinRequestException((int)response.StatusCode,
-                    $"The Watch server refused {method} {pathAndQuery.Split('?')[0]} ({(int)response.StatusCode}){(detail.Length > 0 ? ": " + detail : "")}");
+                    $"The TV server refused {method} {pathAndQuery.Split('?')[0]} ({(int)response.StatusCode}){(detail.Length > 0 ? ": " + detail : "")}");
             }
             if (string.IsNullOrWhiteSpace(text)) return null;
             try

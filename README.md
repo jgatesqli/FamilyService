@@ -23,7 +23,7 @@ It runs entirely on your own home server with one `docker compose up -d`, works 
   replenishment suggestions based on purchase history.
 - **Photos** — upload from any device (iPhone HEIC supported, location data removed), lightbox viewer, and a
   slideshow screensaver with clock and weather. Optional night-time dimming.
-- **Watch app** *(optional)* — a second app in the hub (switch apps from the top bar): free live TV with a guide,
+- **TV app** *(optional)* — a second app in the hub next to the Planner (tabs in the top bar): free live TV with a guide,
   public-domain classic movies, and your own movies and shows, each family member with their own history and
   parental limits. Runs on [Jellyfin](https://jellyfin.org/), which the app sets up itself. No accounts, no
   tracking, optional VPN.
@@ -88,7 +88,7 @@ your distribution or the vendors' packages. Then see [Development](docs/developm
 | [Configuration](docs/configuration.md) | Every `.env` setting, household settings, calendar sync, weather, where data lives |
 | [Backup & restore](docs/backup-restore.md) | Automatic backups, restoring, moving to a new server |
 | [Remote access](docs/remote-access.md) | Private access from phones when away from home with Tailscale (or Headscale) |
-| [Watch app](docs/watch.md) | Free live TV, free classic movies and your own media; kids' limits; VPN |
+| [TV app](docs/watch.md) | Free live TV, free classic movies and your own media; kids' limits; VPN |
 | [Kiosk setup](docs/kiosk-setup.md) | Turning a touchscreen + Raspberry Pi / mini PC into the kitchen display |
 | [Development](docs/development.md) | Running from source, project structure, conventions |
 | [Product requirements](docs/PRD.md) | What the app does and why |

@@ -40,7 +40,7 @@ public interface IJellyfinClient
     Task<JsonNode?> SendAsync(HttpMethod method, string pathAndQuery, JellyfinAuth auth, object? body = null, CancellationToken ct = default);
 }
 
-public class JellyfinUnavailableException() : AppException(503, "The Watch server isn't running right now.");
+public class JellyfinUnavailableException() : AppException(503, "The TV server isn't running right now.");
 
 public class JellyfinRequestException(int jellyfinStatus, string message) : AppException(502, message)
 {
@@ -87,10 +87,10 @@ public class WatchState
         if (State == WatchServerState.Ready) return;
         throw new AppException(503, State switch
         {
-            WatchServerState.Disabled => "The Watch app isn't turned on.",
-            WatchServerState.SettingUp => "The Watch server is still being set up. Try again in a minute.",
-            WatchServerState.NeedsReset => Message ?? "The Watch server needs to be reset.",
-            _ => "The Watch server isn't running right now.",
+            WatchServerState.Disabled => "The TV app isn't turned on.",
+            WatchServerState.SettingUp => "The TV server is still being set up. Try again in a minute.",
+            WatchServerState.NeedsReset => Message ?? "The TV server needs to be reset.",
+            _ => "The TV server isn't running right now.",
         });
     }
 }

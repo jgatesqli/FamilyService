@@ -71,7 +71,7 @@ public class WatchSetupService(
     public async Task<JellyfinAuth> GetServerAuthAsync(CancellationToken ct)
     {
         var server = await db.Set<WatchServer>().AsNoTracking().FirstOrDefaultAsync(ct)
-            ?? throw new AppException(503, "The Watch server isn't set up yet.");
+            ?? throw new AppException(503, "The TV server isn't set up yet.");
         return ServerDevice with { Token = secrets.Unprotect(server.ApiKeyProtected) };
     }
 

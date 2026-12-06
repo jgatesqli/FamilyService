@@ -8,6 +8,7 @@ import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useAuthPrompt } from '@/stores/authPrompt'
 import { startRealtime } from '@/composables/useRealtime'
+import { appOf } from '@/apps'
 
 const session = useSession()
 const ui = useUi()
@@ -22,7 +23,10 @@ onUnmounted(() => clearInterval(timer))
 
 const time = computed(() => now.value.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))
 const date = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))
-const title = computed(() => route.meta.title || session.householdName || 'Family Organizer')
+// "the gates family - Planner"; the page name moves to the second line with the date.
+const app = computed(() => appOf(route))
+const title = computed(() => `${session.householdName || 'Family Organizer'} - ${app.value.name}`)
+const subtitle = computed(() => [route.meta.title, date.value].filter(Boolean).join(' · '))
 
 const menuOpen = ref(false)
 
@@ -47,7 +51,7 @@ function login() {
     <AppSwitcher />
     <div class="flex-grow-1 min-w-0">
       <div class="fw-semibold fs-5 text-truncate lh-sm">{{ title }}</div>
-      <div class="small text-body-secondary d-none d-sm-block text-truncate">{{ date }}</div>
+      <div class="small text-body-secondary d-none d-sm-block text-truncate">{{ subtitle }}</div>
     </div>
     <div class="fs-4 fw-light me-2 d-none d-md-block">{{ time }}</div>
     <WeatherBadge class="me-2 d-none d-sm-flex" />
