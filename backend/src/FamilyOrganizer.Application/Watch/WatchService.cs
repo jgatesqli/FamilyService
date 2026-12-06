@@ -111,10 +111,12 @@ public class WatchService(WatchProfileService profiles)
         var playSessionId = info?["PlaySessionId"].Str();
         var liveStreamId = source["LiveStreamId"].Str();
 
+        var isAudio = item["MediaType"].Str() == "Audio";
         string url, method;
         if (source["SupportsDirectPlay"].Bool() == true && source["IsRemote"].Bool() != true)
         {
-            url = WatchUrls.ToProxy($"/Videos/{itemId}/stream?static=true&mediaSourceId={sourceId}&playSessionId={playSessionId}&deviceId={s.Auth.DeviceId}");
+            var kind = isAudio ? "Audio" : "Videos";
+            url = WatchUrls.ToProxy($"/{kind}/{itemId}/stream?static=true&mediaSourceId={sourceId}&playSessionId={playSessionId}&deviceId={s.Auth.DeviceId}");
             method = "DirectPlay";
         }
         else if (source["TranscodingUrl"].Str() is { } transcodingUrl)
@@ -124,7 +126,7 @@ public class WatchService(WatchProfileService profiles)
         }
         else
         {
-            throw new AppException(422, "This video can't be played in a browser.");
+            throw new AppException(422, "This can't be played in a browser.");
         }
 
         var subtitles = source["MediaStreams"].Objects()
@@ -147,9 +149,11 @@ public class WatchService(WatchProfileService profiles)
         var mapped = MapItem(item);
         var subtitle = mapped.Type == "Episode"
             ? $"{mapped.SeriesName} · S{mapped.Season}:E{mapped.Episode}"
+            : isAudio ? string.Join(" · ", new[] { Music.MusicService.ArtistOf(item), item["Album"].Str() }.Where(x => !string.IsNullOrEmpty(x)))
             : isLive ? item["CurrentProgram"]?["Name"].Str() : mapped.Year?.ToString();
+        var image = isAudio ? Music.MusicService.TrackImageUrl(item, 600) : mapped.PosterUrl;
         return new WatchPlayDto(itemId, mapped.Name, subtitle, url, url.Contains(".m3u8", StringComparison.OrdinalIgnoreCase), isLive, method,
-            sourceId, playSessionId, liveStreamId, startTicks, isLive ? null : source["RunTimeTicks"].Long(), subtitles);
+            sourceId, playSessionId, liveStreamId, startTicks, isLive ? null : source["RunTimeTicks"].Long(), subtitles, image);
     }
 
     public async Task ReportProgressAsync(PlaybackReport report, CancellationToken ct)

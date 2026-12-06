@@ -16,9 +16,9 @@ public class InternetArchiveClient(IHttpClientFactory httpClientFactory) : IInte
     /// <summary>Named HttpClient for the Watch app's own internet traffic (uses the VPN proxy when set).</summary>
     public const string HttpClientName = "watch-outbound";
 
-    public async Task<ArchiveSearchResult> SearchAsync(string? search, int page, int rows, CancellationToken ct)
+    public async Task<ArchiveSearchResult> SearchAsync(string baseQuery, string? search, int page, int rows, CancellationToken ct)
     {
-        var json = await GetStringAsync(BuildSearchUrl(search, page, rows), ct);
+        var json = await GetStringAsync(BuildSearchUrl(baseQuery, search, page, rows), ct);
         return ParseSearch(json);
     }
 
@@ -40,29 +40,35 @@ public class InternetArchiveClient(IHttpClientFactory httpClientFactory) : IInte
         return (await response.Content.ReadAsStreamAsync(ct), response.Content.Headers.ContentType?.ToString() ?? "image/jpeg");
     }
 
-    public async Task<(Stream Stream, long? Length)> OpenFileAsync(string identifier, string fileName, CancellationToken ct)
+    public async Task<ArchiveFileStream> OpenFileAsync(string identifier, string fileName, string? range, CancellationToken ct)
     {
         var client = httpClientFactory.CreateClient(HttpClientName);
         var url = $"https://archive.org/download/{Uri.EscapeDataString(identifier)}/{Uri.EscapeDataString(fileName)}";
-        var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (!string.IsNullOrEmpty(range)) request.Headers.TryAddWithoutValidation("Range", range);
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new AppException(503, $"The Internet Archive isn't reachable: {ex.Message}");
+        }
         if (!response.IsSuccessStatusCode)
         {
             var status = (int)response.StatusCode;
             response.Dispose();
             throw new AppException(502, $"The Internet Archive answered {status}.");
         }
-        return (await response.Content.ReadAsStreamAsync(ct), response.Content.Headers.ContentLength);
+        var headers = response.Content.Headers;
+        return new ArchiveFileStream(await response.Content.ReadAsStreamAsync(ct), (int)response.StatusCode,
+            headers.ContentType?.ToString() ?? "application/octet-stream", headers.ContentLength, headers.ContentRange?.ToString());
     }
 
-    /// <summary>
-    /// Kids browse this page too, so films the Archive tags as adult or exploitation (1930s "sex hygiene" films,
-    /// stag reels, ...) are left out. Uploaders tag inconsistently, so this is a filter, not a guarantee.
-    /// </summary>
-    public const string FamilyFilter = "(subject:(sex OR sexploitation OR exploitation OR nudity OR nude OR erotic OR erotica OR adult OR stag OR burlesque) OR title:(sex OR nude))";
-
-    public static string BuildSearchUrl(string? search, int page, int rows)
+    public static string BuildSearchUrl(string baseQuery, string? search, int page, int rows)
     {
-        var q = $"collection:{FreeMovieRules.Collection} AND mediatype:movies AND NOT {FamilyFilter}";
+        var q = baseQuery;
         if (!string.IsNullOrWhiteSpace(search))
         {
             // Keep only words; the search syntax has operators we don't want people to trip over.
@@ -74,7 +80,7 @@ public class InternetArchiveClient(IHttpClientFactory httpClientFactory) : IInte
         }
         var sort = string.IsNullOrWhiteSpace(search) ? "&sort[]=downloads+desc" : "";
         return "https://archive.org/advancedsearch.php?q=" + Uri.EscapeDataString(q)
-            + "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&fl[]=downloads"
+            + "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=description&fl[]=downloads"
             + sort + $"&rows={rows}&page={page}&output=json";
     }
 
@@ -87,7 +93,7 @@ public class InternetArchiveClient(IHttpClientFactory httpClientFactory) : IInte
         {
             var id = Text(d, "identifier");
             if (id is null || !FreeMovieRules.IsValidIdentifier(id)) continue;
-            docs.Add(new ArchiveDoc(id, Text(d, "title") ?? id, Year(Text(d, "year")), Text(d, "description"), Number(d, "downloads") ?? 0));
+            docs.Add(new ArchiveDoc(id, Text(d, "title") ?? id, Text(d, "creator"), Year(Text(d, "year")), Text(d, "description"), Number(d, "downloads") ?? 0));
         }
         return new ArchiveSearchResult(response.TryGetProperty("numFound", out var n) && n.TryGetInt32(out var total) ? total : docs.Count, docs);
     }
@@ -105,14 +111,33 @@ public class InternetArchiveClient(IHttpClientFactory httpClientFactory) : IInte
             {
                 var name = Text(f, "name");
                 if (name is null) continue;
-                files.Add(new ArchiveFile(name, Text(f, "format") ?? "", Number(f, "size"),
-                    double.TryParse(Text(f, "length"), NumberStyles.Float, CultureInfo.InvariantCulture, out var len) ? len : null,
-                    (int?)Number(f, "height")));
+                files.Add(new ArchiveFile(name, Text(f, "format") ?? "", Number(f, "size"), Seconds(Text(f, "length")), (int?)Number(f, "height"),
+                    Text(f, "title"), Text(f, "track"), Text(f, "creator"), Text(f, "album")));
             }
         }
+        var collections = meta.TryGetProperty("collection", out var c)
+            ? c.ValueKind == JsonValueKind.Array
+                ? c.EnumerateArray().Select(x => x.GetString()).OfType<string>().ToList()
+                : c.ValueKind == JsonValueKind.String ? [c.GetString()!] : []
+            : new List<string>();
         var identifier = Text(meta, "identifier") ?? "";
-        return new ArchiveItem(identifier, Text(meta, "title") ?? identifier, Year(Text(meta, "year") ?? Text(meta, "date")),
-            Text(meta, "description"), Text(meta, "licenseurl"), isDark, files);
+        return new ArchiveItem(identifier, Text(meta, "title") ?? identifier, Text(meta, "creator"), Year(Text(meta, "year") ?? Text(meta, "date")),
+            Text(meta, "description"), Text(meta, "licenseurl"), isDark, collections, files);
+    }
+
+    /// <summary>File lengths are seconds ("240.9") or minutes:seconds ("06:21").</summary>
+    public static double? Seconds(string? length)
+    {
+        if (string.IsNullOrWhiteSpace(length)) return null;
+        if (double.TryParse(length, NumberStyles.Float, CultureInfo.InvariantCulture, out var secs)) return secs;
+        var parts = length.Split(':');
+        double total = 0;
+        foreach (var p in parts)
+        {
+            if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return null;
+            total = total * 60 + n;
+        }
+        return total;
     }
 
     private async Task<string> GetStringAsync(string url, CancellationToken ct)

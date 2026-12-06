@@ -159,11 +159,36 @@ public class InternetArchiveParseTests
     [Fact]
     public void Search_terms_are_reduced_to_words()
     {
-        var url = InternetArchiveClient.BuildSearchUrl("plan 9 (OR) \"space\"", 2, 24);
-        Assert.Contains(Uri.EscapeDataString($"collection:feature_films AND mediatype:movies AND NOT {InternetArchiveClient.FamilyFilter} AND (plan 9 OR space)"), url);
+        var url = InternetArchiveClient.BuildSearchUrl(FreeMovieRules.Query, "plan 9 (OR) \"space\"", 2, 24);
+        Assert.Contains(Uri.EscapeDataString($"collection:feature_films AND mediatype:movies AND NOT {FreeMovieRules.FamilyFilter} AND (plan 9 OR space)"), url);
         Assert.Contains("&rows=24&page=2", url);
         Assert.DoesNotContain("sort", url);
-        Assert.Contains("sort[]=downloads+desc", InternetArchiveClient.BuildSearchUrl(null, 1, 24));
+        Assert.Contains("sort[]=downloads+desc", InternetArchiveClient.BuildSearchUrl(FreeMovieRules.Query, null, 1, 24));
+    }
+
+    [Theory]
+    [InlineData("240.9", 240.9)]
+    [InlineData("06:21", 381.0)]
+    [InlineData("1:02:03", 3723.0)]
+    [InlineData("", null)]
+    [InlineData("n/a", null)]
+    public void Parses_file_lengths(string length, double? seconds) => Assert.Equal(seconds, InternetArchiveClient.Seconds(length));
+
+    [Fact]
+    public void Reads_collections_and_audio_tags()
+    {
+        const string json = """
+            {"metadata":{"identifier":"gd77","title":"Grateful Dead Live at Barton Hall","creator":"Grateful Dead","date":"1977-05-08",
+                         "collection":["GratefulDead","etree","stream_only"]},
+             "files":[{"name":"gd77d1t01.mp3","format":"VBR MP3","title":"Minglewood Blues","track":"1","creator":"Grateful Dead","length":"06:21"}]}
+            """;
+        var item = InternetArchiveClient.ParseItem(json)!;
+        Assert.True(item.StreamOnly);
+        Assert.Equal("Grateful Dead", item.Creator);
+        Assert.Equal(1977, item.Year);
+        var file = Assert.Single(item.Files);
+        Assert.Equal(("Minglewood Blues", "1", 381.0), (file.Title, file.Track, file.LengthSeconds));
+        Assert.False(InternetArchiveClient.ParseItem("""{"metadata":{"identifier":"x","collection":"netlabels"}}""")!.StreamOnly);
     }
 }
 

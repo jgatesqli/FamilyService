@@ -5,12 +5,15 @@ import TopBar from '@/components/layout/TopBar.vue'
 import AppNav from '@/components/layout/AppNav.vue'
 import AuthPromptModal from '@/components/common/AuthPromptModal.vue'
 import ScreenSaver from '@/components/screensaver/ScreenSaver.vue'
+import AudioPlayer from '@/components/music/AudioPlayer.vue'
+import { usePlayer } from '@/stores/player'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { startRealtime, useRealtime } from '@/composables/useRealtime'
 
 const session = useSession()
 const ui = useUi()
+const player = usePlayer()
 const route = useRoute()
 const router = useRouter()
 
@@ -60,10 +63,19 @@ useRealtime(['household', 'users'], () => session.load())
   <template v-else>
     <TopBar />
     <AppNav />
-    <main class="app-main container-fluid py-3 px-2 px-md-3">
+    <main class="app-main container-fluid py-3 px-2 px-md-3" :class="{ 'with-player': player.active }">
       <RouterView />
     </main>
     <ScreenSaver />
   </template>
   <AuthPromptModal />
+  <!-- Outside the router so music keeps playing between pages and apps. -->
+  <AudioPlayer />
 </template>
+
+<style scoped>
+/* Room for the music player bar. */
+.app-main.with-player {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
+}
+</style>

@@ -3,7 +3,10 @@ import { onMounted } from 'vue'
 import { useWatch } from '@/stores/watch'
 import { useRealtime } from '@/composables/useRealtime'
 
-// Shows the page only once the Watch server is ready; otherwise explains what's going on.
+// Shows its content only once the media server (Jellyfin, shared by the TV and Music apps) is ready; otherwise
+// explains what's going on. `app` names the app in the "isn't turned on" message.
+const props = defineProps({ app: { type: String, default: 'TV' } })
+
 const watch = useWatch()
 onMounted(() => watch.load())
 useRealtime(['watch'], () => watch.load())
@@ -11,17 +14,17 @@ useRealtime(['watch'], () => watch.load())
 const messages = {
   Disabled: {
     icon: 'fa-power-off',
-    title: "TV isn't turned on",
+    title: `${props.app} isn't turned on`,
     text: 'An administrator turns it on by adding watch to COMPOSE_PROFILES in the server\'s .env file and running "docker compose up -d". See docs/watch.md.',
   },
   NotRunning: {
     icon: 'fa-plug-circle-xmark',
-    title: "The TV server isn't running",
+    title: "The media server isn't running",
     text: 'It may still be starting (the first start downloads it, which takes a few minutes). If this stays, check that "watch" is in COMPOSE_PROFILES and run "docker compose up -d".',
   },
-  SettingUp: { icon: 'fa-gears', title: 'Setting things up…', text: 'The app is setting up the TV server. This takes a minute the first time.' },
-  Unknown: { icon: 'fa-gears', title: 'Checking the TV server…', text: '' },
-  NeedsReset: { icon: 'fa-triangle-exclamation', title: 'The TV server needs a reset', text: '' },
+  SettingUp: { icon: 'fa-gears', title: 'Setting things up…', text: 'The app is setting up the media server. This takes a minute the first time.' },
+  Unknown: { icon: 'fa-gears', title: 'Checking the media server…', text: '' },
+  NeedsReset: { icon: 'fa-triangle-exclamation', title: 'The media server needs a reset', text: '' },
   Error: { icon: 'fa-triangle-exclamation', title: 'Something went wrong', text: '' },
 }
 </script>

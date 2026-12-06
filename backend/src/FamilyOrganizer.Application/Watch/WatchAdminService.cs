@@ -13,10 +13,11 @@ public record WatchStatusDto(
     bool GuideEnabled,
     IReadOnlyList<string> ChannelPlaylists);
 
-/// <summary>A member's (or the shared Family profile's) Watch limits. UserId null = Family.</summary>
-public record WatchProfileDto(Guid? UserId, string Name, bool IsParent, int? MaxRatingScore, bool AllowLiveTv);
+/// <summary>A member's (or the shared Family profile's) TV and Music limits. UserId null = Family.</summary>
+public record WatchProfileDto(Guid? UserId, string Name, bool IsParent, int? MaxRatingScore, bool AllowLiveTv, bool AllowRadio);
 
-public record UpdateWatchProfileRequest(int? MaxRatingScore, bool AllowLiveTv);
+/// <summary>AllowRadio null leaves it as it is (the TV settings page doesn't send it).</summary>
+public record UpdateWatchProfileRequest(int? MaxRatingScore, bool AllowLiveTv, bool? AllowRadio = null);
 
 public record UpdatePlaylistsRequest(IReadOnlyList<string> Playlists);
 
@@ -64,13 +65,13 @@ public class WatchAdminService(
         var list = new List<WatchProfileDto>();
         var family = saved.FirstOrDefault(p => p.UserId is null);
         list.Add(new WatchProfileDto(null, WatchProfileService.FamilyProfileName, false,
-            family is null ? WatchRatings.KidDefault : family.MaxRatingScore, family?.AllowLiveTv ?? true));
+            family is null ? WatchRatings.KidDefault : family.MaxRatingScore, family?.AllowLiveTv ?? true, family?.AllowRadio ?? true));
         foreach (var u in users)
         {
             var p = saved.FirstOrDefault(x => x.UserId == u.Id);
             list.Add(new WatchProfileDto(u.Id, u.Name, u.IsParent,
                 p is null ? (u.IsParent ? null : WatchRatings.KidDefault) : p.MaxRatingScore,
-                p?.AllowLiveTv ?? u.IsParent));
+                p?.AllowLiveTv ?? u.IsParent, p?.AllowRadio ?? u.IsParent));
         }
         return list;
     }
@@ -88,15 +89,16 @@ public class WatchAdminService(
         var profile = await profiles.GetOrCreateAsync(user, ct);
         profile.MaxRatingScore = request.MaxRatingScore;
         profile.AllowLiveTv = request.AllowLiveTv;
+        if (request.AllowRadio is { } radio) profile.AllowRadio = radio;
         await profiles.ApplyPolicyAsync(profile, ct);
 
         var name = user?.Name ?? WatchProfileService.FamilyProfileName;
         var limit = WatchRatings.Options.First(o => o.Score == request.MaxRatingScore).Label;
         await audit.RecordAsync("watch.limits-updated", "WatchProfile", profile.Id,
-            $"TV limits for {name}: {limit}, live TV {(request.AllowLiveTv ? "on" : "off")}", ct);
+            $"TV & Music limits for {name}: {limit}, live TV {(profile.AllowLiveTv ? "on" : "off")}, radio {(profile.AllowRadio ? "on" : "off")}", ct);
         await db.SaveChangesAsync(ct);
         await notifier.NotifyAsync(ChangeTopics.Watch);
-        return new WatchProfileDto(user?.Id, name, user?.IsParent ?? false, profile.MaxRatingScore, profile.AllowLiveTv);
+        return new WatchProfileDto(user?.Id, name, user?.IsParent ?? false, profile.MaxRatingScore, profile.AllowLiveTv, profile.AllowRadio);
     }
 
     /// <summary>Replaces the list of free-channel playlists (admins) and applies it to Jellyfin right away.</summary>
@@ -112,7 +114,7 @@ public class WatchAdminService(
                 throw new ValidationException($"\"{url}\" isn't a web address.");
         }
 
-        var server = await db.Set<WatchServer>().FirstOrDefaultAsync(ct) ?? throw new AppException(503, "The TV server isn't set up yet.");
+        var server = await db.Set<WatchServer>().FirstOrDefaultAsync(ct) ?? throw new AppException(503, "The media server isn't set up yet.");
         server.ChannelPlaylists = urls;
         await audit.RecordAsync("watch.channels-updated", "WatchServer", server.Id, $"Changed the free channel lists ({urls.Count})", ct);
         await db.SaveChangesAsync(ct);

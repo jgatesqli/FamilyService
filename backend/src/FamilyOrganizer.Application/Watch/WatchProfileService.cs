@@ -88,6 +88,7 @@ public class WatchProfileService(
             PasswordProtected = secrets.Protect(password),
             MaxRatingScore = isKidOrFamily ? WatchRatings.KidDefault : null,
             AllowLiveTv = user is null || user.IsParent,
+            AllowRadio = user is null || user.IsParent,
         };
         await ApplyPolicyAsync(profile, ct);
         db.Set<WatchProfile>().Add(profile);

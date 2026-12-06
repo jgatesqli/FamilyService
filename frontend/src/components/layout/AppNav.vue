@@ -26,7 +26,19 @@ watch(
 
 const app = computed(() => appOf(route))
 
-const items = computed(() => (app.value.id === 'watch' ? watchItems() : familyItems()))
+const items = computed(() => (app.value.id === 'watch' ? watchItems() : app.value.id === 'music' ? musicItems() : familyItems()))
+
+function musicItems() {
+  return [
+    { to: 'music', icon: 'fa-house', label: 'Home' },
+    { to: 'music-library', icon: 'fa-compact-disc', label: 'Library' },
+    { to: 'music-radio', icon: 'fa-tower-broadcast', label: 'Radio' },
+    { to: 'music-free', icon: 'fa-landmark', label: 'Free Music' },
+    { to: 'music-now', icon: 'fa-circle-play', label: 'Now Playing' },
+    { divider: true },
+    { to: 'music-settings', icon: 'fa-sliders', label: 'Music Settings' },
+  ]
+}
 
 function watchItems() {
   return [

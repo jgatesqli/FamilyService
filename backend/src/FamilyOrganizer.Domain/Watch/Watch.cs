@@ -32,10 +32,13 @@ public class WatchProfile : Entity
     /// <summary>Highest allowed Jellyfin rating score (10 = PG / TV-PG, 13 = PG-13, ...); null = no limit.</summary>
     public int? MaxRatingScore { get; set; }
     public bool AllowLiveTv { get; set; } = true;
+
+    /// <summary>Internet radio in the Music app (stations aren't rated, so it's on or off).</summary>
+    public bool AllowRadio { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
-public enum MovieDownloadStatus
+public enum MediaDownloadStatus
 {
     Queued,
     Downloading,
@@ -44,19 +47,32 @@ public enum MovieDownloadStatus
     Cancelled,
 }
 
-/// <summary>A public-domain film being copied from the Internet Archive into the Movies library.</summary>
-public class MovieDownload : Entity
+public enum MediaDownloadKind
 {
+    Movie,
+    Music,
+}
+
+/// <summary>
+/// A free film or album being copied from the Internet Archive into the Movies or Music library. Movies are one
+/// file; albums and concerts are one file per track.
+/// </summary>
+public class MediaDownload : Entity
+{
+    public MediaDownloadKind Kind { get; set; }
     public string Identifier { get; set; } = "";
     public string Title { get; set; } = "";
-    public int? Year { get; set; }
-    public string FileName { get; set; } = "";
 
-    /// <summary>Path of the finished file, relative to the media folder.</summary>
+    /// <summary>Music: the artist (folder name in the Music library).</summary>
+    public string? Artist { get; set; }
+    public int? Year { get; set; }
+    public List<string> FileNames { get; set; } = [];
+
+    /// <summary>The finished file (movies) or folder (albums), relative to the media folder.</summary>
     public string? RelativePath { get; set; }
     public long? SizeBytes { get; set; }
     public long DownloadedBytes { get; set; }
-    public MovieDownloadStatus Status { get; set; }
+    public MediaDownloadStatus Status { get; set; }
     public string? Error { get; set; }
     public string? LicenseUrl { get; set; }
     public Guid RequestedByUserId { get; set; }

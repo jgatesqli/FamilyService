@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 // The light build: no alternate audio, in-stream subtitles or DRM, none of which the app uses.
 import Hls from 'hls.js/dist/hls.light.mjs'
 import { TICKS_PER_SECOND, watchApi } from '@/api/watch'
+import { usePlayer } from '@/stores/player'
 import { useUi } from '@/stores/ui'
 
 // Full-screen player for movies, episodes and live channels. Video always comes through the app's media proxy.
@@ -132,6 +133,8 @@ function stop(onUnload = false) {
 const onPageHide = () => stop(true)
 
 onMounted(() => {
+  // Music would play over the video.
+  usePlayer().pause()
   window.addEventListener('pagehide', onPageHide)
   showChrome()
   start()

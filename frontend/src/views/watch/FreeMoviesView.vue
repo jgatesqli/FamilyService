@@ -46,7 +46,7 @@ watchRef(() => watch.ready, (ready) => ready && (load(), loadDownloads()), { imm
 const downloads = ref([])
 async function loadDownloads() {
   try {
-    downloads.value = await watchApi.downloads()
+    downloads.value = await watchApi.downloads('Movie')
   } catch {
     // Shown elsewhere if the server is down.
   }

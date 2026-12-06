@@ -560,6 +560,54 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.ToTable("MealComponent");
                 });
 
+            modelBuilder.Entity("FamilyOrganizer.Domain.Music.RadioStation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AddedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AddedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Bitrate")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Codec")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("IconUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("StationUuid")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StreamUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Tags")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StationUuid")
+                        .IsUnique();
+
+                    b.ToTable("RadioStation");
+                });
+
             modelBuilder.Entity("FamilyOrganizer.Domain.Pets.Pet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1073,10 +1121,14 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.ToTable("User");
                 });
 
-            modelBuilder.Entity("FamilyOrganizer.Domain.Watch.MovieDownload", b =>
+            modelBuilder.Entity("FamilyOrganizer.Domain.Watch.MediaDownload", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Artist")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -1090,14 +1142,17 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                     b.Property<string>("Error")
                         .HasColumnType("text");
 
-                    b.Property<string>("FileName")
+                    b.PrimitiveCollection<List<string>>("FileNames")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Identifier")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("LicenseUrl")
                         .HasColumnType("text");
@@ -1128,7 +1183,7 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "CreatedAtUtc");
 
-                    b.ToTable("MovieDownload");
+                    b.ToTable("MediaDownload");
                 });
 
             modelBuilder.Entity("FamilyOrganizer.Domain.Watch.WatchProfile", b =>
@@ -1140,6 +1195,9 @@ namespace FamilyOrganizer.Infrastructure.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("AllowLiveTv")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowRadio")
                         .HasColumnType("boolean");
 
                     b.Property<DateTime>("CreatedAtUtc")

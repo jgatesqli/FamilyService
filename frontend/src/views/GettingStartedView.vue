@@ -16,6 +16,7 @@ const sections = [
   { id: 'shopping', icon: 'fa-cart-shopping', title: 'Shopping list' },
   { id: 'photos', icon: 'fa-images', title: 'Photos, screensaver & night mode' },
   { id: 'watch', icon: 'fa-tv', title: 'The TV app: live TV & movies' },
+  { id: 'music', icon: 'fa-music', title: 'The Music app: your music, radio & free concerts' },
   { id: 'admin', icon: 'fa-screwdriver-wrench', title: 'For administrators' },
 ]
 
@@ -244,6 +245,19 @@ function setAll(value) {
             <li><strong>Live TV</strong> lists free channels with what's on now. Some channels may be offline; just try another.</li>
             <li><strong>Free Classics</strong> are old films anyone may watch. Parents tap <em>Add to library</em> to save one to Movies.</li>
             <li>Parents choose the highest rating each kid can see, and whether they can watch live TV, in <em>TV Settings</em>.</li>
+          </ul>
+        </template>
+
+        <template v-else-if="s.id === 'music'">
+          <p>
+            Tap <strong>Music</strong> in the top bar for the <RouterLink :to="{ name: 'music' }">Music</RouterLink> app: your family's own music,
+            internet radio, and free concerts and albums from the Internet Archive.
+          </p>
+          <ul>
+            <li>A player bar stays at the bottom of every page, so music keeps playing while you use the planner. Tap it to see the queue.</li>
+            <li><strong>Radio</strong> has thousands of stations by genre and country. Tap the star to save a family favorite.</li>
+            <li><strong>Free Music</strong> plays right away; parents can tap <em>Add to library</em> to keep an album.</li>
+            <li>Parents choose who can listen to radio in <em>Music Settings</em>.</li>
           </ul>
         </template>
 

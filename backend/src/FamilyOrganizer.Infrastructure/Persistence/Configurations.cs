@@ -3,6 +3,7 @@ using FamilyOrganizer.Domain.Calendar;
 using FamilyOrganizer.Domain.Chores;
 using FamilyOrganizer.Domain.Coins;
 using FamilyOrganizer.Domain.Meals;
+using FamilyOrganizer.Domain.Music;
 using FamilyOrganizer.Domain.Pets;
 using FamilyOrganizer.Domain.Photos;
 using FamilyOrganizer.Domain.Recipes;
@@ -210,10 +211,21 @@ internal class WatchProfileConfiguration : IEntityTypeConfiguration<WatchProfile
     }
 }
 
-internal class MovieDownloadConfiguration : IEntityTypeConfiguration<MovieDownload>
+internal class RadioStationConfiguration : IEntityTypeConfiguration<RadioStation>
 {
-    public void Configure(EntityTypeBuilder<MovieDownload> b)
+    public void Configure(EntityTypeBuilder<RadioStation> b)
     {
+        b.Property(s => s.StationUuid).HasMaxLength(64);
+        b.Property(s => s.Name).HasMaxLength(200);
+        b.HasIndex(s => s.StationUuid).IsUnique();
+    }
+}
+
+internal class MediaDownloadConfiguration : IEntityTypeConfiguration<MediaDownload>
+{
+    public void Configure(EntityTypeBuilder<MediaDownload> b)
+    {
+        b.Property(d => d.Artist).HasMaxLength(200);
         b.Property(d => d.Identifier).HasMaxLength(200);
         b.Property(d => d.Title).HasMaxLength(300);
         b.HasIndex(d => d.Identifier);

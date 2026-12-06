@@ -7,23 +7,53 @@ namespace FamilyOrganizer.Application.Watch;
 
 public record ArchiveSearchResult(int Total, IReadOnlyList<ArchiveDoc> Docs);
 
-public record ArchiveDoc(string Identifier, string Title, int? Year, string? Description, long Downloads);
+public record ArchiveDoc(string Identifier, string Title, string? Creator, int? Year, string? Description, long Downloads);
 
-public record ArchiveFile(string Name, string Format, long? Size, double? LengthSeconds, int? Height);
+/// <summary>A file in an Archive item. Title/Track/Creator/Album are the audio tags the Archive lists for music files.</summary>
+public record ArchiveFile(
+    string Name,
+    string Format,
+    long? Size,
+    double? LengthSeconds,
+    int? Height,
+    string? Title = null,
+    string? Track = null,
+    string? Creator = null,
+    string? Album = null);
 
-public record ArchiveItem(string Identifier, string Title, int? Year, string? Description, string? LicenseUrl, bool IsDark, IReadOnlyList<ArchiveFile> Files);
+public record ArchiveItem(
+    string Identifier,
+    string Title,
+    string? Creator,
+    int? Year,
+    string? Description,
+    string? LicenseUrl,
+    bool IsDark,
+    IReadOnlyList<string> Collections,
+    IReadOnlyList<ArchiveFile> Files)
+{
+    /// <summary>Artists who allow streaming but not downloading (e.g. Grateful Dead soundboards) are in "stream_only".</summary>
+    public bool StreamOnly => Collections.Contains("stream_only", StringComparer.OrdinalIgnoreCase);
+}
 
-/// <summary>The Internet Archive (archive.org): search, item details and file downloads.</summary>
+/// <summary>An open file from the Archive, for streaming (Range requests pass through) or downloading.</summary>
+public record ArchiveFileStream(Stream Stream, int StatusCode, string ContentType, long? Length, string? ContentRange) : IAsyncDisposable
+{
+    public ValueTask DisposeAsync() => Stream.DisposeAsync();
+}
+
+/// <summary>The Internet Archive (archive.org): search, item details and files.</summary>
 public interface IInternetArchive
 {
-    Task<ArchiveSearchResult> SearchAsync(string? search, int page, int rows, CancellationToken ct);
+    /// <summary>Searches with a base query (collection and media type) plus the viewer's words, most downloaded first when there are none.</summary>
+    Task<ArchiveSearchResult> SearchAsync(string baseQuery, string? search, int page, int rows, CancellationToken ct);
     Task<ArchiveItem?> GetItemAsync(string identifier, CancellationToken ct);
 
     /// <summary>The item's thumbnail image, or null if it has none.</summary>
     Task<(Stream Stream, string ContentType)?> OpenThumbnailAsync(string identifier, CancellationToken ct);
 
-    /// <summary>Starts downloading a file; returns its stream and length (when known).</summary>
-    Task<(Stream Stream, long? Length)> OpenFileAsync(string identifier, string fileName, CancellationToken ct);
+    /// <summary>Opens a file, optionally from a byte range ("bytes=100-").</summary>
+    Task<ArchiveFileStream> OpenFileAsync(string identifier, string fileName, string? range, CancellationToken ct);
 }
 
 public record FreeMovieDto(
@@ -33,7 +63,7 @@ public record FreeMovieDto(
     string? Description,
     long Downloads,
     string ThumbUrl,
-    MovieDownloadStatus? Status);
+    MediaDownloadStatus? Status);
 
 public record FreeMoviePageDto(IReadOnlyList<FreeMovieDto> Items, int Total, int Page);
 
@@ -46,23 +76,31 @@ public record FreeMovieDetailDto(
     int? RuntimeMinutes,
     int? Height);
 
-public record MovieDownloadDto(
+public record MediaDownloadDto(
     Guid Id,
+    MediaDownloadKind Kind,
     string Identifier,
     string Title,
+    string? Artist,
     int? Year,
-    MovieDownloadStatus Status,
+    MediaDownloadStatus Status,
     long DownloadedBytes,
     long? SizeBytes,
     string? Error,
     DateTime CreatedAtUtc,
     DateTime? CompletedAtUtc);
 
-/// <summary>Rules for public-domain movie downloads (pure, unit-tested).</summary>
+/// <summary>Rules for Internet Archive downloads (pure, unit-tested).</summary>
 public static partial class FreeMovieRules
 {
-    /// <summary>The Internet Archive collection of public-domain and freely licensed feature films.</summary>
-    public const string Collection = "feature_films";
+    /// <summary>Public-domain and freely licensed feature films. Kids browse this, so adult-tagged items are left out.</summary>
+    public const string Query = "collection:feature_films AND mediatype:movies AND NOT " + FamilyFilter;
+
+    /// <summary>
+    /// Leaves out what the Archive tags as adult or exploitation (1930s "sex hygiene" films, stag reels, ...). Uploaders
+    /// tag inconsistently, so this is a filter, not a guarantee.
+    /// </summary>
+    public const string FamilyFilter = "(subject:(sex OR sexploitation OR exploitation OR nudity OR nude OR erotic OR erotica OR adult OR stag OR burlesque) OR title:(sex OR nude))";
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")]
     private static partial Regex IdentifierPattern();
@@ -93,12 +131,18 @@ public static partial class FreeMovieRules
     /// <summary>"The General", 1926 -> "The General (1926)": Jellyfin's naming, safe on every file system.</summary>
     public static string FolderName(string title, int? year)
     {
-        var invalid = Path.GetInvalidFileNameChars().Concat(['<', '>', ':', '"', '/', '\\', '|', '?', '*']).ToHashSet();
-        var clean = new string(title.Select(c => invalid.Contains(c) || char.IsControl(c) ? ' ' : c).ToArray());
-        clean = Regex.Replace(clean, @"\s+", " ").Trim().TrimEnd('.');
-        if (clean.Length > 120) clean = clean[..120].Trim();
-        if (clean.Length == 0) clean = "Untitled";
+        var clean = SafeName(title, 120);
         return year is null ? clean : $"{clean} ({year})";
+    }
+
+    /// <summary>A file or folder name that's valid on every file system.</summary>
+    public static string SafeName(string text, int max)
+    {
+        var invalid = Path.GetInvalidFileNameChars().Concat(['<', '>', ':', '"', '/', '\\', '|', '?', '*']).ToHashSet();
+        var clean = new string(text.Select(c => invalid.Contains(c) || char.IsControl(c) ? ' ' : c).ToArray());
+        clean = Regex.Replace(clean, @"\s+", " ").Trim().TrimEnd('.');
+        if (clean.Length > max) clean = clean[..max].Trim();
+        return clean.Length == 0 ? "Untitled" : clean;
     }
 
     [GeneratedRegex(@"(?<![0-9])(18[89][0-9]|19[0-9]{2}|20[0-2][0-9])(?![0-9])")]
@@ -121,7 +165,7 @@ public static partial class FreeMovieRules
 
 /// <summary>Wakes the download worker when something is queued.</summary>
 [Service(Microsoft.Extensions.DependencyInjection.ServiceLifetime.Singleton)]
-public class MovieDownloadSignal
+public class MediaDownloadSignal
 {
     private readonly SemaphoreSlim _signal = new(0);
 
@@ -130,36 +174,99 @@ public class MovieDownloadSignal
     public Task WaitAsync(TimeSpan timeout, CancellationToken ct) => _signal.WaitAsync(timeout, ct);
 }
 
+/// <summary>The shared queue of Internet Archive downloads (movies and music).</summary>
+[Service]
+public class MediaDownloadService(
+    IAppDbContext db,
+    ICurrentUser currentUser,
+    IAuditLog audit,
+    IChangeNotifier notifier,
+    MediaDownloadSignal signal)
+{
+    public async Task<IReadOnlyList<MediaDownloadDto>> ListAsync(MediaDownloadKind? kind, CancellationToken ct)
+    {
+        var query = db.Set<MediaDownload>().AsNoTracking();
+        if (kind is { } k) query = query.Where(d => d.Kind == k);
+        var list = await query.OrderByDescending(d => d.CreatedAtUtc).Take(50).ToListAsync(ct);
+        return list.Select(ToDto).ToList();
+    }
+
+    /// <summary>Adds a download to the queue (the caller has checked the parent and the item).</summary>
+    public async Task<MediaDownloadDto> QueueAsync(MediaDownload download, CancellationToken ct)
+    {
+        var active = await db.Set<MediaDownload>().AnyAsync(d => d.Identifier == download.Identifier
+            && (d.Status == MediaDownloadStatus.Queued || d.Status == MediaDownloadStatus.Downloading || d.Status == MediaDownloadStatus.Done), ct);
+        if (active) throw new ConflictException("That's already in the library or on its way.");
+
+        download.Status = MediaDownloadStatus.Queued;
+        if (download.Title.Length > 300) download.Title = download.Title[..300];
+        db.Set<MediaDownload>().Add(download);
+        var library = download.Kind == MediaDownloadKind.Movie ? "movie" : "music";
+        await audit.RecordAsync("media.download-queued", "MediaDownload", download.Id, $"Added \"{download.Title}\" to the {library} library", ct);
+        await db.SaveChangesAsync(ct);
+        await notifier.NotifyAsync(ChangeTopics.Watch);
+        signal.Wake();
+        return ToDto(download);
+    }
+
+    /// <summary>Stops a queued or running download, or forgets a finished/failed one (the files stay in the library).</summary>
+    public async Task CancelAsync(Guid id, CancellationToken ct)
+    {
+        await currentUser.RequireParentAsync(ct);
+        var download = await db.Set<MediaDownload>().FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException();
+        if (download.Status is MediaDownloadStatus.Queued or MediaDownloadStatus.Downloading)
+        {
+            download.Status = MediaDownloadStatus.Cancelled;
+            await audit.RecordAsync("media.download-cancelled", "MediaDownload", download.Id, $"Cancelled download of \"{download.Title}\"", ct);
+        }
+        else
+        {
+            db.Set<MediaDownload>().Remove(download);
+        }
+        await db.SaveChangesAsync(ct);
+        await notifier.NotifyAsync(ChangeTopics.Watch);
+    }
+
+    /// <summary>Download state per Archive identifier (latest wins; cancelled ones don't count).</summary>
+    public async Task<Dictionary<string, MediaDownloadStatus>> StatusesAsync(List<string> ids, CancellationToken ct)
+    {
+        var rows = await db.Set<MediaDownload>().AsNoTracking()
+            .Where(d => ids.Contains(d.Identifier) && d.Status != MediaDownloadStatus.Cancelled)
+            .OrderBy(d => d.CreatedAtUtc)
+            .Select(d => new { d.Identifier, d.Status })
+            .ToListAsync(ct);
+        var map = new Dictionary<string, MediaDownloadStatus>();
+        foreach (var r in rows) map[r.Identifier] = r.Status;
+        return map;
+    }
+
+    public static MediaDownloadDto ToDto(MediaDownload d) =>
+        new(d.Id, d.Kind, d.Identifier, d.Title, d.Artist, d.Year, d.Status, d.DownloadedBytes, d.SizeBytes, d.Error, d.CreatedAtUtc, d.CompletedAtUtc);
+}
+
 /// <summary>
 /// Browse public-domain films on the Internet Archive and copy them into the Movies library. Anyone can browse;
 /// parents choose what gets downloaded.
 /// </summary>
 [Service]
-public class FreeMovieService(
-    IAppDbContext db,
-    ICurrentUser currentUser,
-    IInternetArchive archive,
-    IAuditLog audit,
-    IChangeNotifier notifier,
-    MovieDownloadSignal signal,
-    WatchState state)
+public class FreeMovieService(ICurrentUser currentUser, IInternetArchive archive, MediaDownloadService downloads, WatchState state)
 {
     private const int PageSize = 24;
 
     public async Task<FreeMoviePageDto> SearchAsync(string? search, int page, CancellationToken ct)
     {
         page = Math.Clamp(page, 1, 400);
-        var result = await archive.SearchAsync(search, page, PageSize, ct);
-        var statuses = await StatusesAsync(result.Docs.Select(d => d.Identifier).ToList(), ct);
+        var result = await archive.SearchAsync(FreeMovieRules.Query, search, page, PageSize, ct);
+        var statuses = await downloads.StatusesAsync(result.Docs.Select(d => d.Identifier).ToList(), ct);
         return new FreeMoviePageDto(result.Docs.Select(d => ToDto(d, statuses)).ToList(), result.Total, page);
     }
 
     public async Task<FreeMovieDetailDto> GetAsync(string identifier, CancellationToken ct)
     {
-        var item = await GetItemAsync(identifier, ct);
+        var item = await GetItemAsync(archive, identifier, ct);
         var file = FreeMovieRules.PickPlayableFile(item.Files);
-        var statuses = await StatusesAsync([identifier], ct);
-        var doc = new ArchiveDoc(item.Identifier, item.Title, item.Year, FreeMovieRules.PlainText(item.Description, 2000), 0);
+        var statuses = await downloads.StatusesAsync([identifier], ct);
+        var doc = new ArchiveDoc(item.Identifier, item.Title, item.Creator, item.Year, FreeMovieRules.PlainText(item.Description, 2000), 0);
         return new FreeMovieDetailDto(
             ToDto(doc, statuses),
             item.LicenseUrl,
@@ -177,85 +284,39 @@ public class FreeMovieService(
     }
 
     /// <summary>Queues a film for download into the Movies library (parents).</summary>
-    public async Task<MovieDownloadDto> QueueAsync(string identifier, CancellationToken ct)
+    public async Task<MediaDownloadDto> QueueAsync(string identifier, CancellationToken ct)
     {
         var user = await currentUser.RequireParentAsync(ct);
         state.RequireReady();
-        var active = await db.Set<MovieDownload>().AnyAsync(d => d.Identifier == identifier
-            && (d.Status == MovieDownloadStatus.Queued || d.Status == MovieDownloadStatus.Downloading || d.Status == MovieDownloadStatus.Done), ct);
-        if (active) throw new ConflictException("That movie is already in the library or on its way.");
-
-        var item = await GetItemAsync(identifier, ct);
+        var item = await GetItemAsync(archive, identifier, ct);
         var file = FreeMovieRules.PickPlayableFile(item.Files)
             ?? throw new ValidationException("This item has no video file the app can use.");
 
-        var download = new MovieDownload
+        return await downloads.QueueAsync(new MediaDownload
         {
+            Kind = MediaDownloadKind.Movie,
             Identifier = item.Identifier,
-            Title = item.Title.Length > 300 ? item.Title[..300] : item.Title,
+            Title = item.Title,
             Year = item.Year,
-            FileName = file.Name,
+            FileNames = [file.Name],
             SizeBytes = file.Size,
             LicenseUrl = item.LicenseUrl,
             RequestedByUserId = user.Id,
-            Status = MovieDownloadStatus.Queued,
-        };
-        db.Set<MovieDownload>().Add(download);
-        await audit.RecordAsync("watch.download-queued", "MovieDownload", download.Id, $"Added \"{download.Title}\" to the movie library", ct);
-        await db.SaveChangesAsync(ct);
-        await notifier.NotifyAsync(ChangeTopics.Watch);
-        signal.Wake();
-        return ToDto(download);
+        }, ct);
     }
 
-    public async Task<IReadOnlyList<MovieDownloadDto>> ListDownloadsAsync(CancellationToken ct)
-    {
-        var list = await db.Set<MovieDownload>().AsNoTracking().OrderByDescending(d => d.CreatedAtUtc).Take(50).ToListAsync(ct);
-        return list.Select(ToDto).ToList();
-    }
-
-    /// <summary>Stops a queued or running download, or forgets a finished/failed one (the file stays in the library).</summary>
-    public async Task CancelAsync(Guid id, CancellationToken ct)
-    {
-        await currentUser.RequireParentAsync(ct);
-        var download = await db.Set<MovieDownload>().FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException();
-        if (download.Status is MovieDownloadStatus.Queued or MovieDownloadStatus.Downloading)
-        {
-            download.Status = MovieDownloadStatus.Cancelled;
-            await audit.RecordAsync("watch.download-cancelled", "MovieDownload", download.Id, $"Cancelled download of \"{download.Title}\"", ct);
-        }
-        else
-        {
-            db.Set<MovieDownload>().Remove(download);
-        }
-        await db.SaveChangesAsync(ct);
-        await notifier.NotifyAsync(ChangeTopics.Watch);
-    }
-
-    private async Task<ArchiveItem> GetItemAsync(string identifier, CancellationToken ct)
+    /// <summary>Loads an item, failing for missing or withdrawn ones, and fills in a missing year from the title.</summary>
+    public static async Task<ArchiveItem> GetItemAsync(IInternetArchive archive, string identifier, CancellationToken ct)
     {
         if (!FreeMovieRules.IsValidIdentifier(identifier)) throw new NotFoundException();
         var item = await archive.GetItemAsync(identifier, ct);
-        if (item is null || item.IsDark) throw new NotFoundException("That movie isn't available on the Internet Archive anymore.");
+        if (item is null || item.IsDark) throw new NotFoundException("That isn't available on the Internet Archive anymore.");
         return item with { Year = item.Year ?? FreeMovieRules.GuessYear(item.Title, item.Identifier) };
     }
 
-    private async Task<Dictionary<string, MovieDownloadStatus>> StatusesAsync(List<string> ids, CancellationToken ct)
-    {
-        var rows = await db.Set<MovieDownload>().AsNoTracking()
-            .Where(d => ids.Contains(d.Identifier) && d.Status != MovieDownloadStatus.Cancelled)
-            .OrderBy(d => d.CreatedAtUtc)
-            .Select(d => new { d.Identifier, d.Status })
-            .ToListAsync(ct);
-        var map = new Dictionary<string, MovieDownloadStatus>();
-        foreach (var r in rows) map[r.Identifier] = r.Status;
-        return map;
-    }
-
-    private static FreeMovieDto ToDto(ArchiveDoc d, Dictionary<string, MovieDownloadStatus> statuses) =>
+    private static FreeMovieDto ToDto(ArchiveDoc d, Dictionary<string, MediaDownloadStatus> statuses) =>
         new(d.Identifier, d.Title, d.Year ?? FreeMovieRules.GuessYear(d.Title, d.Identifier), FreeMovieRules.PlainText(d.Description, 300), d.Downloads,
-            $"/api/watch/free/{Uri.EscapeDataString(d.Identifier)}/thumb", statuses.TryGetValue(d.Identifier, out var s) ? s : null);
+            ArchiveThumbUrl(d.Identifier), statuses.TryGetValue(d.Identifier, out var s) ? s : null);
 
-    public static MovieDownloadDto ToDto(MovieDownload d) =>
-        new(d.Id, d.Identifier, d.Title, d.Year, d.Status, d.DownloadedBytes, d.SizeBytes, d.Error, d.CreatedAtUtc, d.CompletedAtUtc);
+    public static string ArchiveThumbUrl(string identifier) => $"/api/watch/free/{Uri.EscapeDataString(identifier)}/thumb";
 }

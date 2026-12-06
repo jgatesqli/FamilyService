@@ -1,5 +1,6 @@
 using FamilyOrganizer.Application.Common;
 using FamilyOrganizer.Application.Watch;
+using FamilyOrganizer.Infrastructure.Music;
 using FamilyOrganizer.Infrastructure.Persistence;
 using FamilyOrganizer.Infrastructure.Watch;
 using Microsoft.AspNetCore.DataProtection;
@@ -37,16 +38,21 @@ public static class DependencyInjection
         var watch = configuration.GetSection("Watch").Get<WatchOptions>() ?? new WatchOptions();
         services.AddSingleton(watch);
         services.AddHttpClient(JellyfinClient.HttpClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
-        services.AddHttpClient(InternetArchiveClient.HttpClientName, c =>
-            {
-                c.Timeout = Timeout.InfiniteTimeSpan;
-                c.DefaultRequestHeaders.UserAgent.ParseAdd("FamilyHub/1.0 (self-hosted family organizer)");
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                Proxy = string.IsNullOrWhiteSpace(watch.HttpProxy) ? null : new System.Net.WebProxy(watch.HttpProxy),
-                UseProxy = !string.IsNullOrWhiteSpace(watch.HttpProxy),
-            });
+        // The same for the Music app's radio streams and logos, except redirects are followed (and checked) by hand.
+        foreach (var (name, followRedirects) in new[] { (InternetArchiveClient.HttpClientName, true), (RadioBrowserClient.HttpClientName, false) })
+        {
+            services.AddHttpClient(name, c =>
+                {
+                    c.Timeout = Timeout.InfiniteTimeSpan;
+                    c.DefaultRequestHeaders.UserAgent.ParseAdd("FamilyHub/1.0 (self-hosted family organizer)");
+                })
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    Proxy = string.IsNullOrWhiteSpace(watch.HttpProxy) ? null : new System.Net.WebProxy(watch.HttpProxy),
+                    UseProxy = !string.IsNullOrWhiteSpace(watch.HttpProxy),
+                    AllowAutoRedirect = followRedirects,
+                });
+        }
         services.AddAttributedServices(typeof(DependencyInjection).Assembly);
 
         // Background jobs (weather refresh, calendar sync, chore generation, ...) are picked up automatically.

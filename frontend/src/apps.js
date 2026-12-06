@@ -5,7 +5,7 @@
 export const APPS = [
   { id: 'family', name: 'Planner', icon: 'fa-calendar-check', home: 'home' },
   { id: 'watch', name: 'TV', icon: 'fa-tv', home: 'watch' },
-  { id: 'music', name: 'Music', icon: 'fa-music', home: null, soon: true },
+  { id: 'music', name: 'Music', icon: 'fa-music', home: 'music' },
 ]
 
 export function appOf(route) {

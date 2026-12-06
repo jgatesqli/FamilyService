@@ -27,6 +27,8 @@ It runs entirely on your own home server with one `docker compose up -d`, works 
   public-domain classic movies, and your own movies and shows, each family member with their own history and
   parental limits. Runs on [Jellyfin](https://jellyfin.org/), which the app sets up itself. No accounts, no
   tracking, optional VPN.
+- **Music app** *(optional, comes with TV)* — your own music, about 50,000 internet radio stations, and free
+  concerts and Creative Commons albums from the Internet Archive, with a player bar that keeps playing on every page.
 - **Installable** as an app on phones (PWA), light/dark theme, audit log, nightly backups.
 
 ## Quick start
@@ -88,6 +90,7 @@ your distribution or the vendors' packages. Then see [Development](docs/developm
 | [Configuration](docs/configuration.md) | Every `.env` setting, household settings, calendar sync, weather, where data lives |
 | [Backup & restore](docs/backup-restore.md) | Automatic backups, restoring, moving to a new server |
 | [Remote access](docs/remote-access.md) | Private access from phones when away from home with Tailscale (or Headscale) |
+| [Music app](docs/music.md) | Your own music, internet radio, free concerts and albums; the player |
 | [TV app](docs/watch.md) | Free live TV, free classic movies and your own media; kids' limits; VPN |
 | [Kiosk setup](docs/kiosk-setup.md) | Turning a touchscreen + Raspberry Pi / mini PC into the kitchen display |
 | [Development](docs/development.md) | Running from source, project structure, conventions |

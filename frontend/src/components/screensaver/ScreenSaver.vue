@@ -7,6 +7,7 @@ import { isWithinWindow, startRequest } from './useScreensaver'
 import { weatherIcon } from './weatherIcon'
 import { photoUrl } from '@/api/photos'
 import { usePets } from '@/stores/pets'
+import { usePlayer } from '@/stores/player'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useRealtime } from '@/composables/useRealtime'
@@ -20,6 +21,7 @@ const session = useSession()
 const ui = useUi()
 const router = useRouter()
 const pets = usePets()
+const player = usePlayer()
 
 const active = ref(false)
 const manual = ref(false)
@@ -205,6 +207,13 @@ useRealtime('pets', () => active.value && loadPets())
         @wheel.prevent.stop="beginExit"
         @contextmenu.prevent
       >
+        <!-- Music keeps playing under the screensaver; show what it is. -->
+        <div v-if="player.active && player.playing" class="ss-now-playing">
+          <i class="fa-solid me-2" :class="player.isRadio ? 'fa-tower-broadcast' : 'fa-music'" />
+          <span class="fw-semibold">{{ player.current.title }}</span>
+          <span v-if="player.current.artist" class="opacity-75"> · {{ player.current.artist }}</span>
+        </div>
+
         <!-- Photo slideshow -->
         <template v-if="current">
           <TransitionGroup name="slide">
@@ -373,6 +382,21 @@ useRealtime('pets', () => active.value && loadPets())
 .ss-weather {
   font-size: clamp(1.5rem, 3.5vw, 3rem);
   font-weight: 300;
+}
+.ss-now-playing {
+  position: absolute;
+  top: max(1.25rem, env(safe-area-inset-top));
+  left: 1.5rem;
+  z-index: 3;
+  max-width: calc(100% - 3rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
 }
 .ss-caption {
   flex: 1;

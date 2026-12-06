@@ -76,4 +76,5 @@ public static class ChangeTopics
     public const string Users = "users";
     public const string Weather = "weather";
     public const string Watch = "watch";
+    public const string Music = "music";
 }

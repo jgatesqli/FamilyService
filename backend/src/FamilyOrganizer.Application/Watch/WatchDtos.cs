@@ -56,7 +56,8 @@ public record WatchPlayDto(
     string? LiveStreamId,
     long StartTicks,
     long? DurationTicks,
-    IReadOnlyList<WatchSubtitleDto> Subtitles);
+    IReadOnlyList<WatchSubtitleDto> Subtitles,
+    string? ImageUrl = null);
 
 /// <summary>Resume: start where this viewer stopped last time; otherwise at StartTicks (default the beginning).</summary>
 public record PlayRequest(long? StartTicks, bool Resume = false);

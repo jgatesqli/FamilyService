@@ -1,12 +1,16 @@
 using FamilyOrganizer.Application.Watch;
+using FamilyOrganizer.Domain.Watch;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FamilyOrganizer.Api.Controllers;
 
-/// <summary>The Watch app: live TV, movies and shows from the household's Jellyfin server.</summary>
+/// <summary>
+/// The TV app (code name "watch"): live TV, movies and shows from the household's Jellyfin server, plus the media
+/// server's status, profiles and download queue, which the Music app shares.
+/// </summary>
 [ApiController]
 [Route("api/watch")]
-public class WatchController(WatchService watch, WatchAdminService admin, FreeMovieService free) : ControllerBase
+public class WatchController(WatchService watch, WatchAdminService admin, FreeMovieService free, MediaDownloadService downloads) : ControllerBase
 {
     [HttpGet("status")]
     public Task<WatchStatusDto> Status(CancellationToken ct) => admin.StatusAsync(ct);
@@ -103,15 +107,16 @@ public class WatchController(WatchService watch, WatchAdminService admin, FreeMo
     }
 
     [HttpPost("free/{identifier}/download")]
-    public Task<MovieDownloadDto> Download(string identifier, CancellationToken ct) => free.QueueAsync(identifier, ct);
+    public Task<MediaDownloadDto> Download(string identifier, CancellationToken ct) => free.QueueAsync(identifier, ct);
 
+    /// <summary>The shared download queue (movies and music); kind narrows it to one library.</summary>
     [HttpGet("downloads")]
-    public Task<IReadOnlyList<MovieDownloadDto>> Downloads(CancellationToken ct) => free.ListDownloadsAsync(ct);
+    public Task<IReadOnlyList<MediaDownloadDto>> Downloads([FromQuery] MediaDownloadKind? kind, CancellationToken ct) => downloads.ListAsync(kind, ct);
 
     [HttpDelete("downloads/{id:guid}")]
     public async Task<IActionResult> CancelDownload(Guid id, CancellationToken ct)
     {
-        await free.CancelAsync(id, ct);
+        await downloads.CancelAsync(id, ct);
         return NoContent();
     }
 }

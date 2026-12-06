@@ -31,7 +31,8 @@ export const watchApi = {
   freeMovies: (search, page) => get('/watch/free', { search: search || undefined, page }),
   freeMovie: (identifier) => get(`/watch/free/${encodeURIComponent(identifier)}`),
   download: (identifier) => post(`/watch/free/${encodeURIComponent(identifier)}/download`),
-  downloads: () => get('/watch/downloads'),
+  /** kind: 'Movie' | 'Music' (both when left out). */
+  downloads: (kind) => get('/watch/downloads', { kind }),
   cancelDownload: (id) => del(`/watch/downloads/${id}`),
 }
 
