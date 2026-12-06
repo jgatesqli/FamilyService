@@ -5,8 +5,9 @@ import { usePets } from '@/stores/pets'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useModalGuard } from '@/composables/useUiGuards'
+import { appOf } from '@/apps'
 
-// Slide-out navigation menu.
+// Slide-out navigation menu. Each app (src/apps.js) has its own menu; the app switcher is in the top bar.
 const session = useSession()
 const ui = useUi()
 const route = useRoute()
@@ -23,7 +24,23 @@ watch(
   (open) => open && session.canRead && pets.load(),
 )
 
-const items = computed(() => {
+const app = computed(() => appOf(route))
+
+const items = computed(() => (app.value.id === 'watch' ? watchItems() : familyItems()))
+
+function watchItems() {
+  return [
+    { to: 'watch', icon: 'fa-house', label: 'Home' },
+    { to: 'watch-live', icon: 'fa-tower-broadcast', label: 'Live TV' },
+    { to: 'watch-movies', icon: 'fa-film', label: 'Movies' },
+    { to: 'watch-shows', icon: 'fa-tv', label: 'Shows' },
+    { to: 'watch-free', icon: 'fa-landmark', label: 'Free Classics' },
+    { divider: true },
+    { to: 'watch-settings', icon: 'fa-sliders', label: 'Watch Settings' },
+  ]
+}
+
+function familyItems() {
   const list = [
     { to: 'home', icon: 'fa-house', label: 'Home' },
     { to: 'calendar', icon: 'fa-calendar-days', label: 'Calendar' },
@@ -43,7 +60,7 @@ const items = computed(() => {
     list.push({ to: 'audit', icon: 'fa-clock-rotate-left', label: 'Audit Log' })
   }
   return list
-})
+}
 
 watch(
   () => route.fullPath,
@@ -58,7 +75,9 @@ watch(
     </Transition>
     <aside class="app-nav" :class="{ open: ui.navOpen }" aria-label="Main menu">
       <div class="d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
-        <span class="fs-5 fw-semibold text-truncate">{{ session.householdName || 'Family Organizer' }}</span>
+        <span class="fs-5 fw-semibold text-truncate">
+          <i class="fa-solid text-primary me-2" :class="app.icon" />{{ app.id === 'family' ? session.householdName || 'Family Organizer' : app.name }}
+        </span>
         <button type="button" class="btn btn-lg btn-link text-body p-1" aria-label="Close menu" @click="ui.navOpen = false">
           <i class="fa-solid fa-xmark" />
         </button>

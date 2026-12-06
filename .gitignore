@@ -65,6 +65,9 @@ frontend/dev-dist/
 backend/src/FamilyOrganizer.Api/data/
 backups/
 
+# Watch tab media (FO_MEDIA_DIR)
+media/
+
 # Editors
 .vs/
 .vscode/

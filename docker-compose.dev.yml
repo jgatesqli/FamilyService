@@ -23,5 +23,20 @@ services:
       timeout: 5s
       retries: 10
 
+  # Watch app (optional): docker compose -f docker-compose.dev.yml --profile watch up -d
+  # Then run the API with Watch__JellyfinUrl=http://localhost:8096 (see docs/development.md).
+  jellyfin:
+    image: jellyfin/jellyfin:12
+    profiles: ["watch"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8096:8096"
+    volumes:
+      - dev-jellyfin-config:/config
+      - dev-jellyfin-cache:/cache
+      - ./backend/src/FamilyOrganizer.Api/data/media:/media:ro
+
 volumes:
   dev-db-data:
+  dev-jellyfin-config:
+  dev-jellyfin-cache:

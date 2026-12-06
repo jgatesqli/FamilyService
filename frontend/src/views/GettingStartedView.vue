@@ -15,6 +15,7 @@ const sections = [
   { id: 'recipes', icon: 'fa-book-open', title: 'Recipes' },
   { id: 'shopping', icon: 'fa-cart-shopping', title: 'Shopping list' },
   { id: 'photos', icon: 'fa-images', title: 'Photos, screensaver & night mode' },
+  { id: 'watch', icon: 'fa-tv', title: 'The Watch app: TV & movies' },
   { id: 'admin', icon: 'fa-screwdriver-wrench', title: 'For administrators' },
 ]
 
@@ -231,6 +232,19 @@ function setAll(value) {
           <p class="mb-0">
             <strong>Night mode</strong> (optional) dims the family display overnight and shows just a clock, so the kitchen isn't lit up at 2 a.m.
           </p>
+        </template>
+
+        <template v-else-if="s.id === 'watch'">
+          <p>
+            Tap <i class="fa-solid fa-grip" /> in the top bar to switch to the <RouterLink :to="{ name: 'watch' }">Watch</RouterLink> app: free
+            live TV, free classic movies, and your family's own movies and shows, all streamed from your home server.
+          </p>
+          <ul>
+            <li>Everyone watches as themselves, with their own <em>Continue watching</em>. The kitchen screen uses a shared Family profile.</li>
+            <li><strong>Live TV</strong> lists free channels with what's on now. Some channels may be offline; just try another.</li>
+            <li><strong>Free Classics</strong> are old films anyone may watch. Parents tap <em>Add to library</em> to save one to Movies.</li>
+            <li>Parents choose the highest rating each kid can see, and whether they can watch live TV, in <em>Watch Settings</em>.</li>
+          </ul>
         </template>
 
         <template v-else-if="s.id === 'admin'">

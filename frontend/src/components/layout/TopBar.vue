@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MemberAvatar from '@/components/common/MemberAvatar.vue'
 import WeatherBadge from '@/components/weather/WeatherBadge.vue'
+import AppSwitcher from '@/components/layout/AppSwitcher.vue'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { useAuthPrompt } from '@/stores/authPrompt'
@@ -43,6 +44,7 @@ function login() {
     <button type="button" class="btn btn-lg btn-link text-body" aria-label="Open menu" @click="ui.navOpen = true">
       <i class="fa-solid fa-bars" />
     </button>
+    <AppSwitcher />
     <div class="flex-grow-1 min-w-0">
       <div class="fw-semibold fs-5 text-truncate lh-sm">{{ title }}</div>
       <div class="small text-body-secondary d-none d-sm-block text-truncate">{{ date }}</div>

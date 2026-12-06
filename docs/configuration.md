@@ -25,6 +25,10 @@ Copy `.env.example` to `.env`. Every variable has a default, so the app also sta
 | `FO_BACKUP_HOUR` | `3` | Hour of the day (0–23, server `TZ`) to take the nightly backup. |
 | `FO_BACKUP_KEEP_DAYS` | `14` | Database dumps older than this many days are deleted. |
 | `FO_BACKUP_DATA_KEEP` | `2` | Number of photo/key archives to keep (these can be large). |
+| `COMPOSE_PROFILES` | *(none)* | Optional services to start too, comma-separated: `tailscale` ([remote access](remote-access.md)), `watch` ([Watch app](watch.md)). |
+| `FO_MEDIA_DIR` | `./media` | Folder on the server for the [Watch app](watch.md): `Movies`, `Shows` and `Music`. Jellyfin reads it; the app saves downloaded free movies into `Movies`. |
+| `COMPOSE_FILE` | *(unset)* | Set to `docker-compose.yml:docker-compose.vpn.yml` (`;` on Windows) to send the Watch app's internet traffic through a VPN. See [watch.md](watch.md#vpn). |
+| `VPN_SERVICE_PROVIDER`, `WIREGUARD_PRIVATE_KEY`, `WIREGUARD_ADDRESSES`, `VPN_SERVER_COUNTRIES`, `VPN_SERVER_CITIES` | | VPN settings for [Gluetun](https://github.com/qdm12/gluetun-wiki), used only with the VPN file above. |
 
 ### Advanced: app container settings
 
@@ -117,6 +121,9 @@ Set the household location in Settings for weather to appear. Weather data © Op
 | `caddy-data` | HTTPS certificates and the local root CA (`/data/caddy/pki/authorities/local/root.crt`). |
 | `caddy-config` | Caddy's runtime configuration. |
 | `./backups` (`FO_BACKUP_DIR`) | Nightly backups — see [backup-restore.md](backup-restore.md). |
+| `jellyfin-config`, `jellyfin-cache` | Watch app: Jellyfin's data (watch history, channel setup, artwork). Not in the nightly backups; the app can set Jellyfin up again from scratch. |
+| `epg-data` | Watch app: the TV guide's channel list and downloaded listings. |
+| `./media` (`FO_MEDIA_DIR`) | Watch app: movies, shows and music files. Not in the nightly backups. |
 
 Docker volume names are prefixed with the project name, e.g. `family-organizer_app-data`
 (`docker volume ls`).

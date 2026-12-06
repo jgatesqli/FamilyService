@@ -30,9 +30,16 @@ services:
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-family_organizer};Username=${POSTGRES_USER:-family};Password=${POSTGRES_PASSWORD:-family}
       Storage__DataPath: /data
       TZ: ${TZ:-UTC}
+      # Watch app (COMPOSE_PROFILES=watch). docker-compose.vpn.yml changes these when the VPN is on.
+      Watch__JellyfinUrl: ${FO_JELLYFIN_URL:-http://jellyfin:8096}
+      Watch__GuideUrl: ${FO_GUIDE_URL:-http://epg:3000/guide.xml}
+      Watch__MediaPath: /media
+      Watch__JellyfinMediaPath: /media
     volumes:
       # Photos, recipe photos and the keys that encrypt calendar credentials.
       - app-data:/data
+      # Watch app media folder; the app saves downloaded public-domain movies here.
+      - ${FO_MEDIA_DIR:-./media}:/media
     # Uncomment to also reach the app over plain HTTP on the server itself (e.g. a kiosk browser on the same machine).
     # ports:
     #   - "127.0.0.1:8080:8080"
@@ -79,6 +86,47 @@ services:
       - tailscale-state:/var/lib/tailscale
       - ./deployment/tailscale-serve.json:/config/serve.json:ro
 
+  # Optional Watch app: free live TV, public-domain movies and your own media, served by a Jellyfin media server
+  # that the app sets up and drives itself (enable with COMPOSE_PROFILES=watch in .env). Nothing here is reachable
+  # from outside Docker: video reaches browsers through the app. See docs/watch.md.
+  jellyfin:
+    image: jellyfin/jellyfin:12
+    profiles: ["watch"]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      # Movies, Shows and Music. Read-only: Jellyfin keeps its artwork and metadata in /config.
+      - ${FO_MEDIA_DIR:-./media}:/media:ro
+
+  # Builds the TV guide's channel list (free US channels from Pluto TV and Xumo) for the epg service.
+  epg-init:
+    image: alpine:3
+    profiles: ["watch"]
+    restart: "no"
+    entrypoint: ["/bin/sh", "/epg-channels.sh"]
+    volumes:
+      - ./deployment/epg-channels.sh:/epg-channels.sh:ro
+      - epg-data:/epg/public
+
+  # TV guide for live channels (iptv-org/epg): fetches listings every night and serves them to Jellyfin as XMLTV.
+  epg:
+    image: ghcr.io/iptv-org/epg:master
+    profiles: ["watch"]
+    restart: unless-stopped
+    depends_on:
+      epg-init:
+        condition: service_completed_successfully
+    environment:
+      CRON_SCHEDULE: "0 4 * * *"
+      DAYS: "2"
+      MAX_CONNECTIONS: "5"
+      TZ: ${TZ:-UTC}
+    volumes:
+      - epg-data:/epg/public
+
   backup:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -106,3 +154,6 @@ volumes:
   caddy-data:
   caddy-config:
   tailscale-state:
+  jellyfin-config:
+  jellyfin-cache:
+  epg-data:

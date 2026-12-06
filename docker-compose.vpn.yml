@@ -1,0 +1,49 @@
+# Optional VPN for the Watch app: Jellyfin (live TV streams, posters and descriptions), the TV guide grabber and the
+# app's movie downloads reach the internet only through a WireGuard VPN, so providers see the VPN's address instead
+# of your home's. If the VPN drops, Gluetun's firewall blocks their traffic instead of leaking it.
+#
+# Turn it on in .env (see docs/watch.md):
+#   COMPOSE_PROFILES=watch
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.vpn.yml     (on Windows use ; instead of :)
+#   VPN_SERVICE_PROVIDER=mullvad, WIREGUARD_PRIVATE_KEY=..., WIREGUARD_ADDRESSES=...
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3
+    profiles: ["watch"]
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:-mullvad}
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:-}
+      WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:-}
+      SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
+      SERVER_CITIES: ${VPN_SERVER_CITIES:-}
+      # The app's own Watch traffic (Internet Archive) uses this proxy.
+      HTTPPROXY: "on"
+      # Jellyfin (8096) and the guide (3000) live inside this container's network; let the app reach Jellyfin.
+      FIREWALL_INPUT_PORTS: "8096"
+      TZ: ${TZ:-UTC}
+
+  jellyfin:
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+
+  epg:
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+
+  app:
+    environment:
+      Watch__JellyfinUrl: http://gluetun:8096
+      # Jellyfin and the guide share Gluetun's network, so Jellyfin finds the guide on localhost.
+      Watch__GuideUrl: http://localhost:3000/guide.xml
+      Watch__HttpProxy: http://gluetun:8888
+      Watch__VpnEnabled: "true"

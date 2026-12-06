@@ -86,6 +86,7 @@ app.UseAuthorization();
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
 app.MapHub<ChangesHub>("/hubs/changes");
+app.MapWatchMedia();
 app.Map("/api/{**rest}", () => Results.NotFound(new { message = "Not found." })).AllowAnonymous();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

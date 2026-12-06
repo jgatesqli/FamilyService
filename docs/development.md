@@ -43,9 +43,20 @@ On Windows: `winget install --id Microsoft.DotNet.SDK.10 -e`, `winget install --
    Open http://localhost:5173 and complete the setup wizard. Use `VITE_API_TARGET=http://localhost:5081` to point
    the proxy at another API port and `VITE_PORT` to change the dev server port.
 
-4. Tests: `cd backend && dotnet test`. Frontend production build: `cd frontend && npm run build`.
+4. Watch app (optional): start a development Jellyfin and point the API at it. The media folder is
+   `backend/src/FamilyOrganizer.Api/data/media`, which both sides see; there's no TV guide or VPN in development.
 
-5. Full stack exactly as deployed: `docker compose up -d --build` from the repository root.
+   ```bash
+   docker compose -f docker-compose.dev.yml --profile watch up -d
+   cd backend/src/FamilyOrganizer.Api
+   Watch__JellyfinUrl=http://localhost:8096 Watch__MediaPath=data/media dotnet run
+   ```
+
+   (PowerShell: `$env:Watch__JellyfinUrl='http://localhost:8096'; $env:Watch__MediaPath='data/media'; dotnet run`.)
+
+5. Tests: `cd backend && dotnet test`. Frontend production build: `cd frontend && npm run build`.
+
+6. Full stack exactly as deployed: `docker compose up -d --build` from the repository root.
 
 ### NuGet / npm sources
 

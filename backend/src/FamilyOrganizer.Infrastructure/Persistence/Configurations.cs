@@ -8,6 +8,7 @@ using FamilyOrganizer.Domain.Photos;
 using FamilyOrganizer.Domain.Recipes;
 using FamilyOrganizer.Domain.Shopping;
 using FamilyOrganizer.Domain.Users;
+using FamilyOrganizer.Domain.Watch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -197,4 +198,25 @@ internal class ItemHistoryConfiguration : IEntityTypeConfiguration<ItemHistory>
 internal class PhotoConfiguration : IEntityTypeConfiguration<Photo>
 {
     public void Configure(EntityTypeBuilder<Photo> b) => b.HasIndex(p => p.UploadedAtUtc);
+}
+
+internal class WatchProfileConfiguration : IEntityTypeConfiguration<WatchProfile>
+{
+    public void Configure(EntityTypeBuilder<WatchProfile> b)
+    {
+        // One profile per member, and one shared Family profile (UserId null).
+        b.HasIndex(p => p.UserId).IsUnique().AreNullsDistinct(false);
+        b.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal class MovieDownloadConfiguration : IEntityTypeConfiguration<MovieDownload>
+{
+    public void Configure(EntityTypeBuilder<MovieDownload> b)
+    {
+        b.Property(d => d.Identifier).HasMaxLength(200);
+        b.Property(d => d.Title).HasMaxLength(300);
+        b.HasIndex(d => d.Identifier);
+        b.HasIndex(d => new { d.Status, d.CreatedAtUtc });
+    }
 }
